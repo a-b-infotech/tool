@@ -274,7 +274,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 94281 87869"
+                placeholder="+91 70167 97720"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>

@@ -45,7 +45,7 @@ export const FirmProfileModal: React.FC<FirmProfileModalProps> = ({
     { key: 'designation', label: 'Designation', placeholder: 'Proprietor / Partner / Director' },
     { key: 'city', label: 'City / Place', placeholder: 'Junagadh' },
     { key: 'email', label: 'Official Email', placeholder: 'abinfodsc@gmail.com' },
-    { key: 'phone', label: 'Phone / WhatsApp', placeholder: '+91 94281 87869' },
+    { key: 'phone', label: 'Phone / WhatsApp', placeholder: '+91 70167 97720' },
     { key: 'address', label: 'Office Address', placeholder: 'Full office address' },
   ];
 

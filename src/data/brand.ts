@@ -6,7 +6,7 @@ export const BRAND = {
   signPortalUrl: 'https://sign.a-b-infotech.in/Token',
   // Paste your deployed Google Apps Script Web App URL here OR set VITE_GSHEET_WEBAPP_URL in GitHub Actions / .env
   gsheetWebAppUrl: (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() || '',
-  phones: ['+91 94281 87869', '+91 70167 97720'],
+  phones: ['+91 70167 97720', '+91 94281 87869'],
   emails: ['abinfodsc@gmail.com', 'shethabhi11@gmail.com'],
   address:
     'Shop No. 4, Lower Ground, Essal Dreamplex, Opposite Sakarbag Zoo, Junagadh, Gujarat – 362001, India',

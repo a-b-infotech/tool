@@ -328,12 +328,12 @@ export const Layout: React.FC<LayoutProps> = ({
                 <p className="flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 shrink-0 text-indigo-900" />
                   <span>
-                    <a href="tel:+919428187869" className="hover:text-indigo-900">
-                      +91 94281 87869
-                    </a>{' '}
-                    /{' '}
                     <a href="tel:+917016797720" className="hover:text-indigo-900">
                       +91 70167 97720
+                    </a>{' '}
+                    /{' '}
+                    <a href="tel:+919428187869" className="hover:text-indigo-900">
+                      +91 94281 87869
                     </a>
                   </span>
                 </p>

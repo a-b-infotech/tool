@@ -236,7 +236,7 @@ export function loginDemoAccount(): UserAccount {
     id: 'usr_demo',
     fullName: 'Abhishek Sheth',
     email: 'abinfodsc@gmail.com',
-    phone: '+91 94281 87869',
+    phone: '+91 70167 97720',
     firmName: 'A B Infotech',
     membershipOrRegNo: '24AABFA0000A1Z5',
     city: 'Junagadh',

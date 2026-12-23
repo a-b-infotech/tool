@@ -204,11 +204,11 @@ export const HomePage: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
               <a
-                href="tel:+919428187869"
+                href="tel:+917016797720"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-slate-950 hover:bg-amber-400"
               >
                 <Phone className="h-3.5 w-3.5" />
-                +91 94281 87869
+                +91 70167 97720
               </a>
               <a
                 href="mailto:abinfodsc@gmail.com"
