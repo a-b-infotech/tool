@@ -1,16 +1,15 @@
 /**
  * Google Apps Script — A B Infotech Tools Authentication & Profile Backend
- * Stores users in a Google Sheet ("Excel" database) with salted SHA-256 password hashes.
+ * Stores all user & firm data strictly in Google Sheet "abinfotooldata" (tab: "Users").
  *
  * SETUP:
- * 1. Create a Google Sheet (e.g. "AB Infotech Tools Users").
- * 2. Open Extensions -> Apps Script, delete existing code, paste this entire file.
- * 3. Save, then click Deploy -> New deployment -> Type: Web app.
- * 4. Execute as: Me | Who has access: Anyone.
- * 5. Copy the Web App URL (ends with /exec) and set VITE_GSHEET_WEBAPP_URL or paste in src/data/brand.ts.
+ * 1. Open sheet: https://docs.google.com/spreadsheets/d/1igXLz1hRtV2hiVSudd7VPemay8HpZ7ZqCtOCNqqckcI/edit
+ * 2. Extensions -> Apps Script -> paste this entire file -> Save.
+ * 3. Deploy -> New deployment -> Type: Web app | Execute as: Me | Who has access: Anyone.
+ * 4. Copy the /exec Web app URL and paste into src/data/brand.ts (or VITE_GSHEET_WEBAPP_URL).
  */
 
-var SPREADSHEET_ID = '1RstF5gRasgwLVXKZKGY3Nit0l_aV00AWyRqzYTtBaT4';
+var SPREADSHEET_ID = '1igXLz1hRtV2hiVSudd7VPemay8HpZ7ZqCtOCNqqckcI';
 var SHEET_NAME = 'Users';
 var HEADERS = [
   'ID',
@@ -62,7 +61,7 @@ function jsonResponse_(obj) {
 function findUserRowByEmail_(sheet, email) {
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return -1;
-  var emails = sheet.getRange(2, 4, lastRow - 1, 1).getValues(); // Column 4 = Email
+  var emails = sheet.getRange(2, 4, lastRow - 1, 1).getValues();
   for (var i = 0; i < emails.length; i++) {
     if (String(emails[i][0]).trim().toLowerCase() === email) {
       return i + 2;
@@ -90,7 +89,8 @@ function rowToPublicUser_(row) {
 function doGet() {
   return jsonResponse_({
     ok: true,
-    service: 'A B Infotech Tools Google Sheets Auth Backend',
+    service: 'A B Infotech Tools Google Sheets Auth Backend (abinfotooldata)',
+    spreadsheetId: SPREADSHEET_ID,
     timestamp: new Date().toISOString(),
   });
 }
@@ -139,6 +139,7 @@ function doPost(e) {
       ];
 
       sheet.appendRow(newRow);
+      SpreadsheetApp.flush();
       return jsonResponse_({ ok: true, user: rowToPublicUser_(newRow) });
     }
 
@@ -164,25 +165,38 @@ function doPost(e) {
       }
 
       sheet.getRange(rowIndex, 14).setValue(new Date().toISOString());
+      SpreadsheetApp.flush();
       return jsonResponse_({ ok: true, user: rowToPublicUser_(row) });
+    }
+
+    if (action === 'getProfile') {
+      var queryEmail = String(body.email || '').trim().toLowerCase();
+      if (!queryEmail) return jsonResponse_({ ok: false, error: 'Email is required.' });
+      var pIdx = findUserRowByEmail_(sheet, queryEmail);
+      if (pIdx === -1) {
+        return jsonResponse_({ ok: false, error: 'Account not found in Google Sheet.' });
+      }
+      var pRow = sheet.getRange(pIdx, 1, 1, HEADERS.length).getValues()[0];
+      return jsonResponse_({ ok: true, user: rowToPublicUser_(pRow) });
     }
 
     if (action === 'updateProfile') {
       var updEmail = String(body.email || '').trim().toLowerCase();
       var idx = findUserRowByEmail_(sheet, updEmail);
       if (idx === -1) {
-        return jsonResponse_({ ok: false, error: 'User not found in sheet.' });
+        return jsonResponse_({ ok: false, error: 'User not found in Google Sheet.' });
       }
       var current = sheet.getRange(idx, 1, 1, HEADERS.length).getValues()[0];
       current[2] = String(body.memberName || current[2]);
       current[4] = String(body.phone || current[4]);
       current[5] = String(body.firmName || current[5]);
-      current[6] = String(body.frn || current[6]);
-      current[7] = String(body.membershipNo || current[7]);
-      current[8] = String(body.city || current[8]);
-      current[9] = String(body.address || current[9]);
+      current[6] = String(body.frn !== undefined ? body.frn : current[6]);
+      current[7] = String(body.membershipNo !== undefined ? body.membershipNo : current[7]);
+      current[8] = String(body.city !== undefined ? body.city : current[8]);
+      current[9] = String(body.address !== undefined ? body.address : current[9]);
       current[10] = String(body.designation || current[10]);
       sheet.getRange(idx, 1, 1, HEADERS.length).setValues([current]);
+      SpreadsheetApp.flush();
       return jsonResponse_({ ok: true, user: rowToPublicUser_(current) });
     }
 

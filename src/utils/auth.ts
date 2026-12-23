@@ -1,6 +1,6 @@
 import { BRAND } from '../data/brand';
 import type { FirmProfile } from '../types/tools';
-import { loadFirmProfile, saveFirmProfile } from './firmProfile';
+import { DEFAULT_FIRM_PROFILE } from './firmProfile';
 
 export interface UserAccount {
   id: string;
@@ -16,12 +16,7 @@ export interface UserAccount {
   createdAt: string;
 }
 
-interface StoredUser extends UserAccount {
-  passwordHash: string;
-}
-
-const USERS_KEY = 'ab_infotech_users_v2';
-const SESSION_KEY = 'ab_infotech_session_v2';
+const SESSION_KEY = 'ab_infotech_session_v3';
 
 export function getSheetEndpoint(): string {
   return BRAND.gsheetWebAppUrl || '';
@@ -29,6 +24,21 @@ export function getSheetEndpoint(): string {
 
 export function isCloudSheetConfigured(): boolean {
   return Boolean(getSheetEndpoint());
+}
+
+export function userToFirmProfile(user: UserAccount | null): FirmProfile {
+  if (!user) return DEFAULT_FIRM_PROFILE;
+  return {
+    firmName: user.firmName || DEFAULT_FIRM_PROFILE.firmName,
+    frn: user.frn || '',
+    memberName: user.fullName || DEFAULT_FIRM_PROFILE.memberName,
+    membershipNo: user.membershipOrRegNo || '',
+    designation: user.designation || DEFAULT_FIRM_PROFILE.designation,
+    address: user.address || '',
+    city: user.city || '',
+    email: user.email || '',
+    phone: user.phone || '',
+  };
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -49,7 +59,11 @@ async function sha256Hex(text: string): Promise<string> {
 
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
-  if (!endpoint) throw new Error('Authentication service is not configured yet.');
+  if (!endpoint) {
+    throw new Error(
+      'Database service is not configured yet. Please deploy Code.gs on abinfotooldata and set its /exec URL.'
+    );
+  }
   const res = await fetch(endpoint, {
     method: 'POST',
     redirect: 'follow',
@@ -57,52 +71,37 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`Authentication service returned HTTP ${res.status}.`);
+    throw new Error(`Authentication server error (HTTP ${res.status}).`);
   }
-  const json = (await res.json()) as { ok: boolean; error?: string } & T;
+  const text = await res.text();
+  let json: { ok: boolean; error?: string } & T;
+  try {
+    json = JSON.parse(text) as { ok: boolean; error?: string } & T;
+  } catch {
+    throw new Error('Unexpected response from database endpoint.');
+  }
   if (!json.ok) {
     throw new Error(json.error || 'Authentication request failed.');
   }
   return json;
 }
 
-function readLocalUsers(): StoredUser[] {
-  try {
-    const raw = localStorage.getItem(USERS_KEY);
-    return raw ? (JSON.parse(raw) as StoredUser[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalUsers(users: StoredUser[]) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
 export function getCurrentUser(): UserAccount | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    // Store only current session in sessionStorage; source of truth is always Google Sheet
+    const raw = sessionStorage.getItem(SESSION_KEY);
     return raw ? (JSON.parse(raw) as UserAccount) : null;
   } catch {
     return null;
   }
 }
 
-function syncSessionAndFirm(user: UserAccount) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  const cur = loadFirmProfile();
-  saveFirmProfile({
-    ...cur,
-    firmName: user.firmName || cur.firmName,
-    frn: user.frn ?? cur.frn,
-    memberName: user.fullName || cur.memberName,
-    email: user.email || cur.email,
-    phone: user.phone || cur.phone,
-    membershipNo: user.membershipOrRegNo || cur.membershipNo,
-    city: user.city || cur.city,
-    address: user.address || cur.address,
-    designation: user.designation || cur.designation,
-  });
+function saveSessionUser(user: UserAccount) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  } catch {
+    // ignore
+  }
 }
 
 export async function registerUser(input: {
@@ -124,7 +123,8 @@ export async function registerUser(input: {
 
   const passwordHash = await sha256Hex(input.password);
 
-  const payload = {
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'signup',
     fullName: input.fullName.trim(),
     email,
     phone: input.phone.trim(),
@@ -134,34 +134,11 @@ export async function registerUser(input: {
     city: input.city.trim(),
     address: input.address.trim(),
     designation: input.designation.trim() || 'Proprietor / Partner',
-  };
-
-  if (isCloudSheetConfigured()) {
-    const resp = await callSheetApi<{ user: UserAccount }>({
-      action: 'signup',
-      ...payload,
-      passwordHash,
-    });
-    syncSessionAndFirm(resp.user);
-    return resp.user;
-  }
-
-  const users = readLocalUsers();
-  if (users.some((u) => u.email.toLowerCase() === email)) {
-    throw new Error('An account with this email already exists. Please log in.');
-  }
-
-  const created: StoredUser = {
-    id: `usr_${Date.now()}`,
-    ...payload,
     passwordHash,
-    createdAt: new Date().toISOString(),
-  };
+  });
 
-  writeLocalUsers([...users, created]);
-  const { passwordHash: _h, ...pub } = created;
-  syncSessionAndFirm(pub);
-  return pub;
+  saveSessionUser(resp.user);
+  return resp.user;
 }
 
 export async function loginUser(emailRaw: string, password: string): Promise<UserAccount> {
@@ -169,50 +146,58 @@ export async function loginUser(emailRaw: string, password: string): Promise<Use
   if (!email || !password) throw new Error('Please enter both email and password.');
   const passwordHash = await sha256Hex(password);
 
-  if (isCloudSheetConfigured()) {
-    const resp = await callSheetApi<{ user: UserAccount }>({
-      action: 'login',
-      email,
-      passwordHash,
-    });
-    syncSessionAndFirm(resp.user);
-    return resp.user;
-  }
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'login',
+    email,
+    passwordHash,
+  });
 
-  const users = readLocalUsers();
-  const found = users.find((u) => u.email.toLowerCase() === email);
-  if (!found || found.passwordHash !== passwordHash) {
-    throw new Error('Invalid email or password.');
-  }
-  const { passwordHash: _h, ...pub } = found;
-  syncSessionAndFirm(pub);
-  return pub;
+  saveSessionUser(resp.user);
+  return resp.user;
+}
+
+export async function refreshUserFromSheet(email: string): Promise<UserAccount> {
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'getProfile',
+    email: email.trim().toLowerCase(),
+  });
+  saveSessionUser(resp.user);
+  return resp.user;
 }
 
 export async function syncFirmProfileToSheet(
   user: UserAccount | null,
   profile: FirmProfile
-): Promise<void> {
-  if (!user || !isCloudSheetConfigured()) return;
-  try {
-    const resp = await callSheetApi<{ user: UserAccount }>({
-      action: 'updateProfile',
-      email: user.email,
-      firmName: profile.firmName,
-      frn: profile.frn,
-      memberName: profile.memberName,
-      membershipNo: profile.membershipNo,
-      designation: profile.designation,
-      address: profile.address,
-      city: profile.city,
-      phone: profile.phone,
-    });
-    localStorage.setItem(SESSION_KEY, JSON.stringify(resp.user));
-  } catch {
-    // Keep local save even if offline
-  }
+): Promise<UserAccount | null> {
+  if (!user) return null;
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'updateProfile',
+    email: user.email,
+    firmName: profile.firmName,
+    frn: profile.frn,
+    memberName: profile.memberName,
+    membershipNo: profile.membershipNo,
+    designation: profile.designation,
+    address: profile.address,
+    city: profile.city,
+    phone: profile.phone,
+  });
+  saveSessionUser(resp.user);
+  return resp.user;
 }
 
 export function logoutUser(): void {
-  localStorage.removeItem(SESSION_KEY);
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    // Clean up any legacy local storage keys
+    localStorage.removeItem('ab_infotech_users_v1');
+    localStorage.removeItem('ab_infotech_users_v2');
+    localStorage.removeItem('ab_infotech_session_v1');
+    localStorage.removeItem('ab_infotech_session_v2');
+    localStorage.removeItem('ab_infotech_tools_firm_profile_v1');
+    localStorage.removeItem('ab_infotech_tools_firm_profile_v2');
+    localStorage.removeItem('ab_infotech_gsheet_url_v1');
+  } catch {
+    // ignore
+  }
 }

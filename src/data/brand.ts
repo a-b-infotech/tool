@@ -4,9 +4,8 @@ export const BRAND = {
   domain: 'a-b-infotech.in',
   websiteUrl: 'https://a-b-infotech.in',
   signPortalUrl: 'https://sign.a-b-infotech.in/Token',
-  gsheetWebAppUrl:
-    (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() ||
-    'https://script.google.com/macros/s/AKfycbwPuONR5xQjPEGINv3wKna7QIVg2M6__9OLUaS8HdE8WTZQiYzO4BK6e0Zi-SGJmHtG8w/exec',
+  // Set via VITE_GSHEET_WEBAPP_URL or paste deployed Google Apps Script /exec URL for sheet "abinfotooldata"
+  gsheetWebAppUrl: (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() || '',
   phones: ['+91 70167 97720', '+91 94281 87869'],
   emails: ['abinfodsc@gmail.com', 'shethabhi11@gmail.com'],
   address:

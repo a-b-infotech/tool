@@ -14,8 +14,7 @@ import {
 } from 'lucide-react';
 import { BRAND } from '../data/brand';
 import { KITS } from '../data/catalog';
-import { loginUser, registerUser, type UserAccount } from '../utils/auth';
-import { loadFirmProfile } from '../utils/firmProfile';
+import { loginUser, registerUser, userToFirmProfile, type UserAccount } from '../utils/auth';
 import type { FirmProfile } from '../types/tools';
 
 interface AuthProps {
@@ -38,7 +37,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
     setBusy(true);
     try {
       const user = await loginUser(email, password);
-      onAuthSuccess(user, loadFirmProfile());
+      onAuthSuccess(user, userToFirmProfile(user));
       navigate(redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed.');
@@ -188,7 +187,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
         city,
         address,
       });
-      onAuthSuccess(user, loadFirmProfile());
+      onAuthSuccess(user, userToFirmProfile(user));
       navigate(redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign up failed.');

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, RotateCcw, Save, X } from 'lucide-react';
 import type { FirmProfile } from '../types/tools';
-import { DEFAULT_FIRM_PROFILE, saveFirmProfile } from '../utils/firmProfile';
+import { DEFAULT_FIRM_PROFILE } from '../utils/firmProfile';
 
 interface FirmProfileModalProps {
   open: boolean;
@@ -26,14 +26,12 @@ export const FirmProfileModal: React.FC<FirmProfileModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    saveFirmProfile(form);
     onSave(form);
     onClose();
   };
 
   const handleReset = () => {
     setForm(DEFAULT_FIRM_PROFILE);
-    saveFirmProfile(DEFAULT_FIRM_PROFILE);
     onSave(DEFAULT_FIRM_PROFILE);
   };
 

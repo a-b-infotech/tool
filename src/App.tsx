@@ -6,8 +6,14 @@ import { FreeToolsPage } from './pages/FreeToolsPage';
 import { ToolPage } from './pages/ToolPage';
 import { AccountPage, LoginPage, SignUpPage } from './pages/AuthPages';
 import { AboutPage, DisclaimerPage, PrivacyPage, WhatsNewPage } from './pages/InfoPages';
-import { loadFirmProfile } from './utils/firmProfile';
-import { getCurrentUser, logoutUser, syncFirmProfileToSheet, type UserAccount } from './utils/auth';
+import {
+  getCurrentUser,
+  logoutUser,
+  refreshUserFromSheet,
+  syncFirmProfileToSheet,
+  userToFirmProfile,
+  type UserAccount,
+} from './utils/auth';
 import type { FirmProfile } from './types/tools';
 
 const ScrollToTop: React.FC = () => {
@@ -26,9 +32,25 @@ const ScrollToTop: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const [firmProfile, setFirmProfile] = useState<FirmProfile>(() => loadFirmProfile());
   const [user, setUser] = useState<UserAccount | null>(() => getCurrentUser());
+  const [firmProfile, setFirmProfile] = useState<FirmProfile>(() =>
+    userToFirmProfile(getCurrentUser())
+  );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  // Always refresh logged-in user data directly from Google Sheet
+  useEffect(() => {
+    const existing = getCurrentUser();
+    if (!existing?.email) return;
+    refreshUserFromSheet(existing.email)
+      .then((fresh) => {
+        setUser(fresh);
+        setFirmProfile(userToFirmProfile(fresh));
+      })
+      .catch(() => {
+        // Keep session if offline, or user can re-login
+      });
+  }, []);
 
   const handleAuthSuccess = (nextUser: UserAccount, nextFirm: FirmProfile) => {
     setUser(nextUser);
@@ -38,11 +60,17 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     logoutUser();
     setUser(null);
+    setFirmProfile(userToFirmProfile(null));
   };
 
   const handleUpdateFirmProfile = (nextFirm: FirmProfile) => {
     setFirmProfile(nextFirm);
-    void syncFirmProfileToSheet(user, nextFirm);
+    void syncFirmProfileToSheet(user, nextFirm).then((updatedUser) => {
+      if (updatedUser) {
+        setUser(updatedUser);
+        setFirmProfile(userToFirmProfile(updatedUser));
+      }
+    });
   };
 
   return (
