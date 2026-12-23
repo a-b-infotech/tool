@@ -116,6 +116,84 @@ export function userToFirmProfile(user: UserAccount | null): FirmProfile {
   };
 }
 
+const CLIENT_TRANSPORT_KEY = 'ABInfotech@2026#ClientWireKey!V1';
+
+async function sha256Bytes(input: string): Promise<Uint8Array> {
+  const encoded = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return new Uint8Array(digest);
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function toWebSafeBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromWebSafeBase64(b64: string): Uint8Array {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const std = b64.replace(/-/g, '+').replace(/_/g, '/') + pad;
+  const bin = atob(std);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+async function encryptTransportPassword(plain: string): Promise<string> {
+  if (!plain) return '';
+  if (typeof crypto === 'undefined' || !crypto.subtle) return plain;
+  const ivSeed =
+    typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}:${Math.random()}`;
+  const ivHex = bytesToHex(await sha256Bytes(ivSeed)).slice(0, 24);
+  const plainBytes = new TextEncoder().encode(plain);
+  const cipher = new Uint8Array(plainBytes.length);
+  for (let i = 0; i < plainBytes.length; i++) {
+    const blockIdx = Math.floor(i / 32);
+    const offset = i % 32;
+    const block = await sha256Bytes(`${CLIENT_TRANSPORT_KEY}:STREAM:${ivHex}:${blockIdx}`);
+    cipher[i] = plainBytes[i] ^ block[offset];
+  }
+  const cipherB64 = toWebSafeBase64(cipher);
+  const macHex = bytesToHex(
+    await sha256Bytes(`${CLIENT_TRANSPORT_KEY}:MAC:${ivHex}:${cipherB64}`)
+  ).slice(0, 16);
+  return `tenc1.${ivHex}.${cipherB64}.${macHex}`;
+}
+
+async function decryptTransportPassword(val: string): Promise<string> {
+  const raw = String(val || '').trim();
+  if (!raw || !raw.startsWith('tenc1.')) return raw;
+  if (typeof crypto === 'undefined' || !crypto.subtle) return '';
+  const parts = raw.slice('tenc1.'.length).split('.');
+  if (parts.length !== 3) return '';
+  const [ivHex, cipherB64, macHex] = parts;
+  const expectedMac = bytesToHex(
+    await sha256Bytes(`${CLIENT_TRANSPORT_KEY}:MAC:${ivHex}:${cipherB64}`)
+  ).slice(0, 16);
+  if (macHex !== expectedMac) return '';
+  const cipher = fromWebSafeBase64(cipherB64);
+  const plain = new Uint8Array(cipher.length);
+  for (let i = 0; i < cipher.length; i++) {
+    const blockIdx = Math.floor(i / 32);
+    const offset = i % 32;
+    const block = await sha256Bytes(`${CLIENT_TRANSPORT_KEY}:STREAM:${ivHex}:${blockIdx}`);
+    plain[i] = cipher[i] ^ block[offset];
+  }
+  return new TextDecoder().decode(plain);
+}
+
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
   if (!endpoint) {
@@ -174,6 +252,8 @@ export async function registerUser(input: {
   if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
   if (input.password.length < 6) throw new Error('Password must be at least 6 characters.');
 
+  const encryptedPassword = await encryptTransportPassword(input.password);
+
   const resp = await callSheetApi<{
     user: UserAccount;
     sessionToken?: string;
@@ -190,7 +270,7 @@ export async function registerUser(input: {
     city: input.city.trim(),
     address: input.address.trim(),
     designation: input.designation.trim() || 'Proprietor / Partner',
-    password: input.password,
+    encryptedPassword,
   });
 
   const token = resp.sessionToken || `mem_${Date.now()}`;
@@ -207,13 +287,15 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
   const email = emailRaw.trim().toLowerCase();
   if (!email || !password) throw new Error('Please enter both email and password.');
 
+  const encryptedPassword = await encryptTransportPassword(password);
+
   const resp = await callSheetApi<{
     user: UserAccount;
     sessionToken?: string;
   }>({
     action: 'login',
     email,
-    password,
+    encryptedPassword,
   });
 
   const token = resp.sessionToken || `mem_${Date.now()}`;
@@ -297,7 +379,12 @@ export async function adminListUsers(): Promise<UserAccount[]> {
     action: 'adminListUsers',
     sessionToken: cur.sessionToken,
   });
-  return resp.users;
+  return Promise.all(
+    resp.users.map(async (u) => ({
+      ...u,
+      password: u.password ? await decryptTransportPassword(u.password) : '',
+    }))
+  );
 }
 
 export async function adminInsertUser(input: {
@@ -316,12 +403,18 @@ export async function adminInsertUser(input: {
 }): Promise<UserAccount> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const { password, ...rest } = input;
+  const encryptedPassword = await encryptTransportPassword(password);
   const resp = await callSheetApi<{ user: UserAccount }>({
     action: 'adminInsertUser',
     sessionToken: cur.sessionToken,
-    ...input,
+    ...rest,
+    encryptedPassword,
   });
-  return resp.user;
+  return {
+    ...resp.user,
+    password: resp.user.password ? await decryptTransportPassword(resp.user.password) : '',
+  };
 }
 
 export async function adminUpdateUser(input: {
@@ -344,12 +437,20 @@ export async function adminUpdateUser(input: {
 }): Promise<UserAccount> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const { newPassword, ...rest } = input;
+  const encryptedNewPassword = newPassword
+    ? await encryptTransportPassword(newPassword)
+    : undefined;
   const resp = await callSheetApi<{ user: UserAccount }>({
     action: 'adminUpdateUser',
     sessionToken: cur.sessionToken,
-    ...input,
+    ...rest,
+    ...(encryptedNewPassword ? { encryptedNewPassword } : {}),
   });
-  return resp.user;
+  return {
+    ...resp.user,
+    password: resp.user.password ? await decryptTransportPassword(resp.user.password) : '',
+  };
 }
 
 export async function adminDeleteUser(id: string): Promise<void> {
