@@ -10,6 +10,7 @@
  * 5. Copy the Web App URL (ends with /exec) and set VITE_GSHEET_WEBAPP_URL or paste in src/data/brand.ts.
  */
 
+var SPREADSHEET_ID = '19LT9X7h3hKTSwYYCJdthbEScGp5LDtiUTitqWlqxIdk';
 var SHEET_NAME = 'Users';
 var HEADERS = [
   'ID',
@@ -29,7 +30,7 @@ var HEADERS = [
 ];
 
 function getOrCreateSheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);

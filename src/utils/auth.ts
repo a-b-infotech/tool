@@ -22,26 +22,9 @@ interface StoredUser extends UserAccount {
 
 const USERS_KEY = 'ab_infotech_users_v2';
 const SESSION_KEY = 'ab_infotech_session_v2';
-const ENDPOINT_OVERRIDE_KEY = 'ab_infotech_gsheet_url_v1';
 
 export function getSheetEndpoint(): string {
-  try {
-    const override = localStorage.getItem(ENDPOINT_OVERRIDE_KEY)?.trim();
-    if (override) return override;
-  } catch {
-    // ignore
-  }
   return BRAND.gsheetWebAppUrl || '';
-}
-
-export function setSheetEndpointOverride(url: string): void {
-  try {
-    const clean = url.trim();
-    if (clean) localStorage.setItem(ENDPOINT_OVERRIDE_KEY, clean);
-    else localStorage.removeItem(ENDPOINT_OVERRIDE_KEY);
-  } catch {
-    // ignore
-  }
 }
 
 export function isCloudSheetConfigured(): boolean {
@@ -66,18 +49,18 @@ async function sha256Hex(text: string): Promise<string> {
 
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
-  if (!endpoint) throw new Error('Google Sheet Web App URL is not configured.');
+  if (!endpoint) throw new Error('Authentication service is not configured yet.');
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`Google Sheet server returned HTTP ${res.status}.`);
+    throw new Error(`Authentication service returned HTTP ${res.status}.`);
   }
   const json = (await res.json()) as { ok: boolean; error?: string } & T;
   if (!json.ok) {
-    throw new Error(json.error || 'Google Sheet authentication request failed.');
+    throw new Error(json.error || 'Authentication request failed.');
   }
   return json;
 }
@@ -132,7 +115,7 @@ export async function registerUser(input: {
   designation: string;
   city: string;
   address: string;
-}): Promise<{ user: UserAccount; mode: 'google-sheet' | 'local' }> {
+}): Promise<UserAccount> {
   const email = input.email.trim().toLowerCase();
   if (!input.fullName.trim()) throw new Error('Please enter your full name.');
   if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
@@ -159,12 +142,12 @@ export async function registerUser(input: {
       passwordHash,
     });
     syncSessionAndFirm(resp.user);
-    return { user: resp.user, mode: 'google-sheet' };
+    return resp.user;
   }
 
   const users = readLocalUsers();
   if (users.some((u) => u.email.toLowerCase() === email)) {
-    throw new Error('An account with this email already exists on this browser. Please log in.');
+    throw new Error('An account with this email already exists. Please log in.');
   }
 
   const created: StoredUser = {
@@ -177,13 +160,10 @@ export async function registerUser(input: {
   writeLocalUsers([...users, created]);
   const { passwordHash: _h, ...pub } = created;
   syncSessionAndFirm(pub);
-  return { user: pub, mode: 'local' };
+  return pub;
 }
 
-export async function loginUser(
-  emailRaw: string,
-  password: string
-): Promise<{ user: UserAccount; mode: 'google-sheet' | 'local' }> {
+export async function loginUser(emailRaw: string, password: string): Promise<UserAccount> {
   const email = emailRaw.trim().toLowerCase();
   if (!email || !password) throw new Error('Please enter both email and password.');
   const passwordHash = await sha256Hex(password);
@@ -195,7 +175,7 @@ export async function loginUser(
       passwordHash,
     });
     syncSessionAndFirm(resp.user);
-    return { user: resp.user, mode: 'google-sheet' };
+    return resp.user;
   }
 
   const users = readLocalUsers();
@@ -205,7 +185,7 @@ export async function loginUser(
   }
   const { passwordHash: _h, ...pub } = found;
   syncSessionAndFirm(pub);
-  return { user: pub, mode: 'local' };
+  return pub;
 }
 
 export async function syncFirmProfileToSheet(
@@ -232,91 +212,6 @@ export async function syncFirmProfileToSheet(
   }
 }
 
-export function loginDemoAccount(): UserAccount {
-  const demo: UserAccount = {
-    id: 'usr_demo',
-    fullName: 'Abhishek Sheth',
-    email: 'abinfodsc@gmail.com',
-    phone: '+91 70167 97720',
-    firmName: 'A B Infotech',
-    frn: '24AABFA0000A1Z5',
-    membershipOrRegNo: 'DSC-REG-001',
-    city: 'Junagadh',
-    address: BRAND.address,
-    designation: 'Proprietor / Authorised Signatory',
-    createdAt: new Date().toISOString(),
-  };
-  syncSessionAndFirm(demo);
-  return demo;
-}
-
 export function logoutUser(): void {
   localStorage.removeItem(SESSION_KEY);
-}
-
-export function exportAccountBackupJson(user: UserAccount | null, firm: FirmProfile): string {
-  return JSON.stringify(
-    {
-      exportedAt: new Date().toISOString(),
-      source: 'A B Infotech Tools (a-b-infotech.in)',
-      user,
-      firmProfile: firm,
-      localRegisteredUsers: readLocalUsers().map(({ passwordHash: _h, ...u }) => u),
-    },
-    null,
-    2
-  );
-}
-
-export function exportAccountBackupCsv(user: UserAccount | null, firm: FirmProfile): string {
-  const headers = [
-    'ID',
-    'FullName',
-    'Email',
-    'Phone',
-    'FirmName',
-    'FRN',
-    'RegNo',
-    'Designation',
-    'City',
-    'Address',
-    'CreatedAt',
-  ];
-  const rows: string[][] = [];
-  const local = readLocalUsers();
-  if (local.length > 0) {
-    for (const u of local) {
-      rows.push([
-        u.id,
-        u.fullName,
-        u.email,
-        u.phone,
-        u.firmName,
-        u.frn || firm.frn,
-        u.membershipOrRegNo,
-        u.designation || firm.designation,
-        u.city || firm.city,
-        u.address || firm.address,
-        u.createdAt,
-      ]);
-    }
-  } else {
-    rows.push([
-      user?.id || 'local_profile',
-      user?.fullName || firm.memberName,
-      user?.email || firm.email,
-      user?.phone || firm.phone,
-      user?.firmName || firm.firmName,
-      user?.frn || firm.frn,
-      user?.membershipOrRegNo || firm.membershipNo,
-      firm.designation,
-      firm.city,
-      firm.address,
-      user?.createdAt || new Date().toISOString(),
-    ]);
-  }
-
-  return [headers, ...rows]
-    .map((r) => r.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
-    .join('\r\n');
 }

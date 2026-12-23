@@ -94,7 +94,7 @@ export const HomePage: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <FileCheck2 className="h-4 w-4 text-emerald-600" />
-                No login required
+                Free member account
               </span>
             </div>
           </div>
