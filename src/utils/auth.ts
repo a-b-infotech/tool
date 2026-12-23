@@ -23,15 +23,60 @@ export interface ActiveSession {
   sessionToken: string;
 }
 
-export const INACTIVITY_TIMEOUT_MS = 30 * 1000; // 30 seconds of inactivity triggers logout
+export const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes of inactivity triggers logout
 
-// Strictly in-memory session (NO localStorage / NO sessionStorage user data)
+const TOKEN_STORAGE_KEY = 'ab_infotech_session_token_v1';
+const ACTIVITY_STORAGE_KEY = 'ab_infotech_last_activity_v1';
+
+// In-memory user/firm state; only opaque sessionToken + timestamp kept in sessionStorage for refresh
 let memorySession: ActiveSession | null = null;
 
-export function clearLegacyBrowserStorage(): void {
+export function clearLegacyLocalStorage(): void {
   try {
     localStorage.clear();
-    sessionStorage.clear();
+  } catch {
+    // ignore
+  }
+}
+
+export function getStoredSessionToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function getStoredLastActivity(): number {
+  try {
+    const raw = sessionStorage.getItem(ACTIVITY_STORAGE_KEY);
+    return raw ? Number(raw) : Date.now();
+  } catch {
+    return Date.now();
+  }
+}
+
+export function setStoredLastActivity(ts: number): void {
+  try {
+    sessionStorage.setItem(ACTIVITY_STORAGE_KEY, String(ts));
+  } catch {
+    // ignore
+  }
+}
+
+function saveSessionTokenOnly(token: string) {
+  try {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    sessionStorage.setItem(ACTIVITY_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+}
+
+function clearSessionTokenStorage() {
+  try {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(ACTIVITY_STORAGE_KEY);
   } catch {
     // ignore
   }
@@ -157,11 +202,13 @@ export async function registerUser(input: {
     passwordHash,
   });
 
+  const token = resp.sessionToken || `mem_${Date.now()}`;
   const session: ActiveSession = {
     user: resp.user,
-    sessionToken: resp.sessionToken || `mem_${Date.now()}`,
+    sessionToken: token,
   };
   memorySession = session;
+  saveSessionTokenOnly(token);
   return session;
 }
 
@@ -179,27 +226,41 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
     passwordHash,
   });
 
+  const token = resp.sessionToken || `mem_${Date.now()}`;
   const session: ActiveSession = {
     user: resp.user,
-    sessionToken: resp.sessionToken || `mem_${Date.now()}`,
+    sessionToken: token,
   };
   memorySession = session;
+  saveSessionTokenOnly(token);
   return session;
 }
 
-export async function refreshUserFromSheet(): Promise<ActiveSession> {
-  const cur = getActiveSession();
-  if (!cur) throw new Error('Session expired.');
-  const resp = await callSheetApi<{ user: UserAccount }>({
-    action: 'getProfile',
-    email: cur.user.email,
-    sessionToken: cur.sessionToken,
-  });
-  memorySession = {
-    user: resp.user,
-    sessionToken: cur.sessionToken,
-  };
-  return memorySession;
+export async function restoreSessionFromSheet(): Promise<ActiveSession | null> {
+  const token = getStoredSessionToken();
+  if (!token) return null;
+  const lastAct = getStoredLastActivity();
+  if (Date.now() - lastAct >= INACTIVITY_TIMEOUT_MS) {
+    clearSessionTokenStorage();
+    return null;
+  }
+  try {
+    const resp = await callSheetApi<{ user: UserAccount }>({
+      action: 'getProfile',
+      sessionToken: token,
+    });
+    const session: ActiveSession = {
+      user: resp.user,
+      sessionToken: token,
+    };
+    memorySession = session;
+    setStoredLastActivity(Date.now());
+    return session;
+  } catch {
+    clearSessionTokenStorage();
+    memorySession = null;
+    return null;
+  }
 }
 
 export async function syncFirmProfileToSheet(profile: FirmProfile): Promise<UserAccount | null> {
@@ -223,9 +284,10 @@ export async function syncFirmProfileToSheet(profile: FirmProfile): Promise<User
 }
 
 export async function logoutUser(): Promise<void> {
-  const token = memorySession?.sessionToken;
+  const token = memorySession?.sessionToken || getStoredSessionToken();
   memorySession = null;
-  clearLegacyBrowserStorage();
+  clearSessionTokenStorage();
+  clearLegacyLocalStorage();
   if (token && isCloudSheetConfigured()) {
     try {
       await callSheetApi({ action: 'logout', sessionToken: token });

@@ -8,10 +8,13 @@ import { AdminPage } from './pages/AdminPage';
 import { AccountPage, LoginPage, SignUpPage } from './pages/AuthPages';
 import { AboutPage, DisclaimerPage, PrivacyPage, WhatsNewPage } from './pages/InfoPages';
 import {
-  clearLegacyBrowserStorage,
+  clearLegacyLocalStorage,
   getActiveSession,
+  getStoredSessionToken,
   INACTIVITY_TIMEOUT_MS,
   logoutUser,
+  restoreSessionFromSheet,
+  setStoredLastActivity,
   syncFirmProfileToSheet,
   userToFirmProfile,
   type ActiveSession,
@@ -35,14 +38,36 @@ const ScrollToTop: React.FC = () => {
 
 const AppShell: React.FC = () => {
   const [session, setSession] = useState<ActiveSession | null>(() => {
-    clearLegacyBrowserStorage();
+    clearLegacyLocalStorage();
     return getActiveSession();
   });
+  const [restoring, setRestoring] = useState<boolean>(() => Boolean(getStoredSessionToken()));
   const [firmProfile, setFirmProfile] = useState<FirmProfile>(() => userToFirmProfile(null));
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [remainingSeconds, setRemainingSeconds] = useState(30);
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    Math.ceil(INACTIVITY_TIMEOUT_MS / 1000)
+  );
   const lastActivityRef = useRef<number>(Date.now());
+  const lastStorageSyncRef = useRef<number>(0);
   const navigate = useNavigate();
+
+  // On page refresh, restore live user & firm data directly from Google Sheet via sessionToken
+  useEffect(() => {
+    if (!getStoredSessionToken()) {
+      setRestoring(false);
+      return;
+    }
+    restoreSessionFromSheet()
+      .then((restored) => {
+        if (restored) {
+          lastActivityRef.current = Date.now();
+          setSession(restored);
+          setFirmProfile(userToFirmProfile(restored.user));
+          setRemainingSeconds(Math.ceil(INACTIVITY_TIMEOUT_MS / 1000));
+        }
+      })
+      .finally(() => setRestoring(false));
+  }, []);
 
   const handleLogout = useCallback(
     (inactive = false) => {
@@ -57,7 +82,7 @@ const AppShell: React.FC = () => {
     [navigate]
   );
 
-  // Stay logged in while active; auto-logout after 30 seconds of inactivity
+  // Stay logged in while active; auto-logout after 5 minutes of inactivity
   useEffect(() => {
     if (!session) {
       setRemainingSeconds(0);
@@ -65,10 +90,16 @@ const AppShell: React.FC = () => {
     }
 
     lastActivityRef.current = Date.now();
+    setStoredLastActivity(lastActivityRef.current);
     setRemainingSeconds(Math.ceil(INACTIVITY_TIMEOUT_MS / 1000));
 
     const recordActivity = () => {
-      lastActivityRef.current = Date.now();
+      const now = Date.now();
+      lastActivityRef.current = now;
+      if (now - lastStorageSyncRef.current >= 1000) {
+        lastStorageSyncRef.current = now;
+        setStoredLastActivity(now);
+      }
     };
 
     const events: Array<keyof WindowEventMap> = [
@@ -121,6 +152,14 @@ const AppShell: React.FC = () => {
   };
 
   const user = session?.user || null;
+
+  if (restoring) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
+        Restoring session...
+      </div>
+    );
+  }
 
   return (
     <Layout

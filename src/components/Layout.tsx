@@ -183,13 +183,14 @@ export const Layout: React.FC<LayoutProps> = ({
                   <Link
                     to="/account"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100"
-                    title={`Auto-logout in ${remainingSeconds}s if inactive`}
+                    title={`Auto-logout in ${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')} if inactive`}
                   >
                     <UserCircle2 className="h-3.5 w-3.5" />
                     <span className="max-w-[100px] truncate">{user.fullName}</span>
                     <span className="inline-flex items-center gap-0.5 rounded bg-white px-1 py-0.5 text-[10px] font-medium text-slate-500">
                       <Clock className="h-2.5 w-2.5" />
-                      {remainingSeconds}s
+                      {Math.floor(remainingSeconds / 60)}:
+                      {String(remainingSeconds % 60).padStart(2, '0')}
                     </span>
                   </Link>
                   <button
@@ -293,7 +294,8 @@ export const Layout: React.FC<LayoutProps> = ({
                       onClick={() => setMobileOpen(false)}
                       className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-900"
                     >
-                      {user.fullName} ({remainingSeconds}s)
+                      {user.fullName} ({Math.floor(remainingSeconds / 60)}:
+                      {String(remainingSeconds % 60).padStart(2, '0')})
                     </Link>
                     <button
                       type="button"

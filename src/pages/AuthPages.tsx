@@ -82,7 +82,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
         {sessionInactive && (
           <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>You were logged out due to 30 seconds of inactivity. Please log in again.</span>
+            <span>You were logged out due to 5 minutes of inactivity. Please log in again.</span>
           </div>
         )}
 
@@ -160,7 +160,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 
         <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          Auto-logout after 30s of inactivity · No local account storage
+          Auto-logout after 5 minutes of inactivity · No local account storage
         </div>
       </div>
     </div>
@@ -498,7 +498,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
               <Clock className="h-3 w-3" />
-              Auto-logout in {remainingSeconds}s if inactive
+              Auto-logout in {Math.floor(remainingSeconds / 60)}:
+              {String(remainingSeconds % 60).padStart(2, '0')} if inactive
             </span>
           </div>
           <h1 className="mt-2 font-display text-2xl font-semibold text-slate-900">
