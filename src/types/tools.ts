@@ -35,8 +35,10 @@ export interface KitDefinition {
 export interface FirmProfile {
   firmName: string;
   frn: string;
+  gstin: string;
   memberName: string;
   membershipNo: string;
+  registrationId: string;
   designation: string;
   address: string;
   city: string;

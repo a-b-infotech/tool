@@ -68,7 +68,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
                 Log in to use this tool
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Sign in or create a free account to unlock all 211 document generators &amp; PDF
+                Sign in or create a free account to unlock all 212 document generators &amp; PDF
                 tools and automatically fill your Firm Profile details.
               </p>
 
@@ -132,7 +132,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
         to="/free-tools"
         className="mt-5 inline-flex rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white"
       >
-        Browse all 211 free tools
+        Browse all 212 free tools
       </Link>
     </div>
   );

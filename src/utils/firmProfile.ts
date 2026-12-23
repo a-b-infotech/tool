@@ -5,9 +5,11 @@ const STORAGE_KEY = 'ab_infotech_tools_firm_profile_v2';
 
 export const DEFAULT_FIRM_PROFILE: FirmProfile = {
   firmName: BRAND.name,
-  frn: '24AABFA0000A1Z5',
+  frn: '',
+  gstin: '24AABFA0000A1Z5',
   memberName: 'Abhishek Sheth',
-  membershipNo: 'DSC-REG-001',
+  membershipNo: '',
+  registrationId: 'DSC-REG-001',
   designation: 'Proprietor / Authorised Signatory',
   address: BRAND.address,
   city: BRAND.city,

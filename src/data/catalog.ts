@@ -2296,11 +2296,11 @@ export const KITS: KitDefinition[] = [
   {
     "id": "dsc-authorize-kit",
     "href": "/free-tools/dsc-authorize-kit",
-    "name": "DSC Authorize Letter Pad Kit",
+    "name": "DSC Authorize Letter Kit",
     "categoryLabel": "Digital Signature & KYC",
-    "badge": "22 formats",
+    "badge": "23 formats",
     "statusLabel": "Live",
-    "description": "Ready-to-print Organization Letter Pad & DSC Authorization formats for (n)Code Solutions, Speed Sign, VSign (Verasys), XtraTrust, ProDigiSign, and A B Infotech — including Govt, Bank, Corporate, Document Signer, Identity Proof, Board Resolutions, Revocation Forms, and Entity Checklists.",
+    "description": "Ready-to-print Organization Letterhead & DSC Authorization formats for (n)Code Solutions, Speed Sign, VSign (Verasys), XtraTrust, ProDigiSign, and A B Infotech — including Govt, Bank, Corporate, Document Signer, Identity Proof, Board Resolutions, Revocation Forms, and Entity Checklists.",
     "items": buildDscAuthorizeCatalogItems()
   },
   {

@@ -6,18 +6,19 @@ export interface DscTemplateConfig {
   render: (v: Record<string, string>) => GeneratedDocument;
 }
 
-const letterPadHeaderFields = (firm: FirmProfile): FieldDef[] => [
+const letterHeadFields = (firm: FirmProfile): FieldDef[] => [
   {
     key: 'includeLetterhead',
-    label: 'Letter Pad Mode',
+    label: 'Letterhead Mode',
     type: 'select',
-    options: ['Yes (Print Organization Letter Pad)', 'No (Use Pre-Printed Letterhead)'],
-    defaultValue: 'Yes (Print Organization Letter Pad)',
+    options: ['Yes (Print Organization Letterhead)', 'No (Use Pre-Printed Letterhead)'],
+    defaultValue: 'Yes (Print Organization Letterhead)',
     section: 'firm',
-    help: 'Choose Yes to print a complete Organization Letter Pad header on Word/PDF, or No when printing on pre-printed stationery.',
+    help: 'Choose Yes to print an Organization Letterhead header on Word/PDF, or No when printing on pre-printed stationery.',
   },
-  { key: 'firmName', label: 'Organization / Firm Name (Letter Pad Header)', defaultValue: firm.firmName, section: 'firm' },
-  { key: 'frn', label: 'GSTIN / CIN / Dept. Reg. No. (Subtitle)', defaultValue: firm.frn || 'GSTIN / CIN / Org ID', section: 'firm' },
+  { key: 'firmName', label: 'Organization / Firm Name', defaultValue: firm.firmName, section: 'firm' },
+  { key: 'frn', label: 'FRN (Firm Reg. No.)', defaultValue: firm.frn || '', section: 'firm' },
+  { key: 'gstin', label: 'GSTIN', defaultValue: firm.gstin || '', section: 'firm' },
   { key: 'firmAddress', label: 'Registered / Office Address', defaultValue: firm.address, section: 'firm' },
   { key: 'firmEmail', label: 'Official Email', defaultValue: firm.email, section: 'firm' },
   { key: 'firmPhone', label: 'Official Phone / Mobile', defaultValue: firm.phone, section: 'firm' },
@@ -29,9 +30,13 @@ const letterPadHeaderFields = (firm: FirmProfile): FieldDef[] => [
 
 function buildLetterhead(v: Record<string, string>): GeneratedDocument['letterhead'] | undefined {
   if (v.includeLetterhead === 'No (Use Pre-Printed Letterhead)') return undefined;
+  const subParts = [
+    v.frn ? `FRN: ${v.frn}` : '',
+    v.gstin ? `GSTIN: ${v.gstin}` : '',
+  ].filter(Boolean);
   return {
     firmName: (v.firmName || 'ORGANIZATION NAME').toUpperCase(),
-    subtitle: v.frn ? `Reg. / GSTIN / ID: ${v.frn}` : undefined,
+    subtitle: subParts.length ? subParts.join('  |  ') : undefined,
     address: v.firmAddress || '',
     email: [v.firmEmail, v.firmPhone ? `Tel: ${v.firmPhone}` : ''].filter(Boolean).join('  |  '),
   };
@@ -45,12 +50,12 @@ const DEFAULT_GUIDE: DocumentGuide = {
     'When revoking an existing Digital Signature Certificate due to key compromise, transfer, or change in details.',
   ],
   whatYouNeed: [
-    'Organization / Department letterhead details (Name, Office Address, Email, Phone, GSTIN/CIN).',
+    'Organization / Department letterhead details (Name, Office Address, Email, Phone, FRN, GSTIN).',
     'Applicant full name, PAN number, designation, Employee ID, active mobile number, and email ID.',
     'Authorizing person name, designation, organization identity number, and self-attested ID card.',
   ],
   howToPrepare: [
-    'Choose whether to include the generated Organization Letter Pad header or print onto pre-printed official stationery.',
+    'Choose whether to print the Organization Letterhead header or print onto pre-printed official stationery.',
     'Fill in the applicant, CA addressee, and authorizing signatory particulars — preview updates live on the right.',
     'Download as PDF or editable Word (.docx), affix blue-ink signature and official organization rubber seal/stamp, and attach self-attested ID copies.',
   ],
@@ -62,7 +67,7 @@ const DEFAULT_GUIDE: DocumentGuide = {
   faqs: [
     {
       q: 'Should this authorization letter be printed on organization letterhead?',
-      a: 'Yes. CCA guidelines require organization, corporate, bank, and government DSC letters to be printed on official letterhead with a blue-ink signature and round/office rubber seal. You can generate the complete Letter Pad right here or switch Letter Pad Mode to No if using pre-printed stationery.',
+      a: 'Yes. CCA guidelines require organization, corporate, bank, and government DSC letters to be printed on official letterhead with a blue-ink signature and round/office rubber seal. You can generate the Organization Letterhead right here or switch Letterhead Mode to No if using pre-printed stationery.',
     },
     {
       q: 'Can the applicant authorize themselves in a Government or Bank letter?',
@@ -76,7 +81,7 @@ const DEFAULT_GUIDE: DocumentGuide = {
 };
 
 export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
-  // 1. Universal DSC Letter Pad & Authorization Builder
+  // 1. Universal DSC Authorization Letter Builder
   'dsc-letter-pad': {
     fields: (firm) => [
       { key: 'caAddressee', label: 'Certifying Authority (To)', defaultValue: 'The Certifying Authority / Authorised Registration Authority (RA)', section: 'client' },
@@ -87,14 +92,14 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantMobile', label: 'Applicant Active Mobile No.', defaultValue: '9876543210', section: 'specific' },
       { key: 'applicantEmail', label: 'Applicant Active Email ID', defaultValue: 'rajesh.patel@example.com', section: 'specific' },
       { key: 'dscType', label: 'Certificate Class & Purpose', defaultValue: 'Class 3 Organization Digital Signature Certificate (Signing / Combo) for eKYC, e-Tender, GeM & Statutory Filings', section: 'specific' },
-      { key: 'authClause', label: 'Additional Authorization / Letter Pad Body', type: 'textarea', defaultValue: 'This authorization shall remain in full force and effect until express written notice of revocation or modification is provided by us. I hereby certify that I have personally conducted physical verification of the applicant and confirm that all submitted documents are true and accurate.', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      { key: 'authClause', label: 'Additional Authorization Clauses', type: 'textarea', defaultValue: 'This authorization shall remain in full force and effect until express written notice of revocation or modification is provided by us. I hereby certify that I have personally conducted physical verification of the applicant and confirm that all submitted documents are true and accurate.', section: 'specific' },
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
       letterhead: buildLetterhead(v),
       title: 'LETTER OF AUTHORIZATION FOR DIGITAL SIGNATURE CERTIFICATE',
-      subtitle: '(Organization Letter Pad Format — For eKYC & DSC Issuance)',
+      subtitle: '(Organization Letterhead Format — For eKYC & DSC Issuance)',
       dateLine: `Date: ${v.docDate}`,
       addresseeLines: ['To,', v.caAddressee, ...(v.caAddress || '').split('\n')],
       subject: `Authorization Letter for Applying for eKYC & Digital Signature Certificate (${v.dscType})`,
@@ -134,7 +139,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'tokenStatus', label: 'USB Token Type (FIPS 140-2 Level 2 CSP-2)', type: 'select', options: ['NEW FIPS Certified USB Token', 'EXISTING / OLD FIPS Certified USB Token'], defaultValue: 'NEW FIPS Certified USB Token', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No. (for OTP / Video)', defaultValue: '9876543210', section: 'specific' },
       { key: 'applicantEmail', label: 'Applicant Email ID (for OTP / Video)', defaultValue: 'officer@example.gov.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: {
       ...DEFAULT_GUIDE,
@@ -197,7 +202,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantMobile', label: 'Applicant Active Mobile No.', defaultValue: '9876543210', section: 'specific' },
       { key: 'applicantEmail', label: 'Applicant Active Email Address', defaultValue: 'applicant@gujarat.gov.in', section: 'specific' },
       { key: 'certPurpose', label: 'Certificate Type', type: 'select', options: ['Class-3 Issuance of Digital Signature Certificate', 'Class-3 Renewal of Digital Signature Certificate'], defaultValue: 'Class-3 Issuance of Digital Signature Certificate', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -254,7 +259,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'orgIdNumber', label: 'Organization Identity Card Number', defaultValue: 'GOV-ID-2026-045', section: 'specific' },
       { key: 'officeTel', label: 'Office Telephone No.', defaultValue: '0285-2630000', section: 'specific' },
       { key: 'websiteRef', label: 'Website Reference of Information (if any)', defaultValue: 'https://gujarat.gov.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -304,7 +309,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
     }),
   },
 
-  // 5. Authorization letter SPEED SIGN.docx & AUTHORIZED_SIGNATORY_LETTER.pdf
+  // 5. Authorization letter SPEED SIGN.docx (with KYC Table)
   'speedsign-org-authorization-letter': {
     fields: (firm) => [
       { key: 'applicantName', label: 'Applicant Name', defaultValue: 'Mr. Prakash Kumar Jain', section: 'client' },
@@ -312,7 +317,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantDesig', label: 'Applicant Designation', defaultValue: 'Senior Manager / Director', section: 'specific' },
       { key: 'applicantEmail', label: 'Applicant Email ID (Same as KYC Account)', defaultValue: 'prakash.jain@example.com', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No. (Same as KYC Account)', defaultValue: '9829012345', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -336,11 +341,50 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
           type: 'paragraph',
           text: 'I hereby certify that I have personally conducted the physical verification of the applicant and confirm that the information submitted by him/her is accurate to the best of my knowledge.',
         },
-        { type: 'quote', text: '(Note: Below information should be same as used in KYC Account)' },
+        { type: 'quote', text: '(Note - Below information should be same as used in KYC Account)' },
         {
           type: 'table',
           headers: ['Applicant Name', 'Email ID', 'Mobile No.'],
           rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
+        },
+      ],
+      signatureBlock: {
+        rightTitle: 'Authorizing Person’s Signature with Organization Seal',
+        rightLines: [`Name: ${v.memberName}`, `Designation: ${v.designation}`, `Date: ${v.docDate}`],
+        place: v.place,
+        date: v.docDate,
+      },
+    }),
+  },
+
+  // 5B. AUTHORIZED_SIGNATORY_LETTER.pdf (Speed Sign Single Applicant Format)
+  'speedsign-single-applicant-letter': {
+    fields: (firm) => [
+      { key: 'applicantName', label: 'Applicant Name', defaultValue: 'Mr. Prakash Kumar Jain', section: 'client' },
+      { key: 'applicantPan', label: 'Applicant PAN Number', defaultValue: 'AFZPK7190K', section: 'specific' },
+      { key: 'applicantDesig', label: 'Applicant Designation', defaultValue: 'Authorized Signatory', section: 'specific' },
+      ...letterHeadFields(firm),
+    ],
+    guide: DEFAULT_GUIDE,
+    render: (v) => ({
+      letterhead: buildLetterhead(v),
+      title: 'AUTHORIZATION LETTER',
+      dateLine: `Date: ${v.docDate}`,
+      addresseeLines: ['To,', 'Speed Sign Technologies Private limited', '25-C Industrial Area, Jhotwara', 'Jaipur Rajasthan 302012'],
+      subject: 'Authorization Letter for Applying for eKYC and Digital Signature Certificate',
+      paragraphs: [
+        { type: 'paragraph', text: 'Dear Sir/Madam,' },
+        {
+          type: 'paragraph',
+          text: `We hereby authorize Mr./Ms. ${v.applicantName}, holding PAN Number ${v.applicantPan}, and working as ${v.applicantDesig} at ${v.firmName}, to act as the authorized signatory for our organization to apply for eKYC and Digital Signature Certificate on our behalf.`,
+        },
+        {
+          type: 'paragraph',
+          text: 'This authorization shall remain in effect until express written notice of revocation or modification is provided by us.',
+        },
+        {
+          type: 'paragraph',
+          text: 'I hereby certify that I have personally conducted the physical verification of the applicant and confirm that the information submitted by him/her is accurate to the best of my knowledge.',
         },
       ],
       signatureBlock: {
@@ -358,13 +402,13 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'orgIdNumber', label: 'Organization Identity Card Number', defaultValue: 'GOV-EMP-1084', section: 'specific' },
       { key: 'officeTel', label: 'Office Tel No.', defaultValue: '0285-2631100', section: 'specific' },
       { key: 'websiteRef', label: 'Website Reference (Optional)', defaultValue: 'https://gujarat.gov.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
       letterhead: buildLetterhead(v),
       title: 'AUTHORIZED SIGNATORY LETTER TO CA FOR eSign/DSC',
-      subtitle: '(APPLICABLE TO CENTRAL/STATE GOVT EMPLOYEES, STATUTORY BODIES, PSUs & OTHER GOVT ORGANIZATIONS)',
+      subtitle: '(APPLICABLE TO ALL CENTRAL/STATE GOVT EMPLOYEES, STATUTORY BODIES, PSUs & OTHER GOVT ORGANIZATIONS)',
       dateLine: `Date: ${v.docDate}`,
       addresseeLines: ['To,', 'Speed Sign Technologies Private Limited,', '25-C Industrial Area, Jhotwara,', 'Jaipur, Rajasthan – 302012.'],
       paragraphs: [
@@ -408,46 +452,49 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Applicant Name (as per Certificate)', defaultValue: 'Shri Rajesh Kumar Patel', section: 'client' },
       { key: 'serialNo', label: 'Serial No. of Certificate', defaultValue: '5A9E3C12F0B84D77', section: 'specific' },
       { key: 'revocationDateTime', label: 'Revocation Date & Time', defaultValue: '23rd December, 2026 at 11:30 AM', section: 'specific' },
-      { key: 'certClass', label: 'Certificate Class', type: 'select', options: ['Class 3', 'Class 2'], defaultValue: 'Class 3', section: 'specific' },
-      { key: 'certCategory', label: 'Certificate Category', type: 'select', options: ['Individual / Organization Combo', 'Only Signing', 'Only Encryption', 'Document Signer', 'Code Signer', 'SSL'], defaultValue: 'Individual / Organization Combo', section: 'specific' },
+      { key: 'certClass', label: 'Certificate Class', type: 'select', options: ['Class 3', 'Class 2', 'Document Signer', 'Code Signer', 'SSL'], defaultValue: 'Class 3', section: 'specific' },
+      { key: 'certCategory', label: 'Certificate Type', type: 'select', options: ['Only Signing', 'Only Encryption', 'Combo'], defaultValue: 'Combo', section: 'specific' },
       { key: 'reason', label: 'Reason for Revocation', type: 'select', options: ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', 'Other (Please Specify)'], defaultValue: 'Information in the Certificate has Changed', section: 'specific' },
       { key: 'otherReason', label: 'Other Reason Details (if applicable)', defaultValue: 'Subscriber resigned / transferred from organization', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
-    render: (v) => ({
-      letterhead: buildLetterhead(v),
-      title: 'DIGITAL SIGNATURE CERTIFICATE REVOCATION FORM',
-      subtitle: 'SPEED SIGN TECHNOLOGIES PRIVATE LIMITED',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', 'Speed Sign Technologies Private Limited,', '25-C Industrial Area, Jhotwara, Jaipur – 302012', 'Website: speedsignca.com  |  Contact: +91 9828388688  |  Email: revoke@speedsignca.com'],
-      subject: `Request for Revocation of DSC — Application ID: ${v.applicationId}`,
-      paragraphs: [
-        {
-          type: 'table',
-          headers: ['Particulars', 'Details'],
-          rows: [
-            ['Application ID', v.applicationId],
-            ['Applicant Name (as per Certificate)', v.applicantName],
-            ['Certificate Class', v.certClass],
-            ['Certificate Type / Usage', v.certCategory],
-            ['Serial No. of Certificate', v.serialNo],
-            ['Revocation Date & Time', v.revocationDateTime],
-            ['Reason for Revocation', `${v.reason}${v.otherReason ? ` (${v.otherReason})` : ''}`],
-          ],
+    render: (v) => {
+      const ck = (opt: string, cur: string) => `${cur === opt ? '[X]' : '[ ]'} ${opt}`;
+      return {
+        letterhead: buildLetterhead(v),
+        title: 'REVOCATION FORM',
+        subtitle: 'SPEED SIGN TECHNOLOGIES PRIVATE LIMITED — A CERTIFYING AUTHORITY',
+        dateLine: `Date: ${v.docDate}`,
+        addresseeLines: ['To,', 'Speed Sign Technologies Private Limited,', '25-C Industrial Area, Jhotwara, Jaipur – 302012', 'Website: speedsignca.com  |  Contact: +91 9828388688  |  Email: revoke@speedsignca.com'],
+        subject: `Request for Revocation of DSC — Application ID: ${v.applicationId}`,
+        paragraphs: [
+          {
+            type: 'table',
+            headers: ['Field', 'Particulars / Selection'],
+            rows: [
+              ['APPLICATION ID', v.applicationId],
+              ['APPLICANT NAME (as per Certificate)', v.applicantName],
+              ['CERTIFICATE CLASS', ['Class 2', 'Class 3', 'Document Signer', 'Code Signer', 'SSL'].map((o) => ck(o, v.certClass)).join('   ')],
+              ['CERTIFICATE TYPE', ['Only Signing', 'Only Encryption', 'Combo'].map((o) => ck(o, v.certCategory)).join('   ')],
+              ['REASON FOR REVOCATION', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', `Other (Please Specify)${v.reason.startsWith('Other') && v.otherReason ? `: ${v.otherReason}` : ''}`].map((o, idx) => ck(idx === 4 ? 'Other (Please Specify)' : o, v.reason).replace(idx === 4 ? 'Other (Please Specify)' : '', o)).join('  |  ')],
+              ['SERIAL NO. OF CERTIFICATE', v.serialNo],
+              ['REVOCATION DATE & TIME', v.revocationDateTime],
+            ],
+          },
+          {
+            type: 'paragraph',
+            text: 'I/We hereby request Speed Sign Technologies Private Limited to immediately revoke the Digital Signature Certificate bearing the above Application ID and Serial Number in accordance with the Certification Practice Statement (CPS).',
+          },
+        ],
+        signatureBlock: {
+          rightTitle: 'Signature of Certificate Holder / Authorised Signatory',
+          rightLines: [`Name: ${v.memberName}`, `Designation: ${v.designation}`, 'Stamp & Seal (for Organization DSC)'],
+          place: v.place,
+          date: v.docDate,
         },
-        {
-          type: 'paragraph',
-          text: 'I/We hereby request Speed Sign Technologies Private Limited to immediately revoke the Digital Signature Certificate bearing the above Application ID and Serial Number in accordance with the Certification Practice Statement (CPS).',
-        },
-      ],
-      signatureBlock: {
-        rightTitle: 'Signature of Certificate Holder / Authorised Signatory',
-        rightLines: [`Name: ${v.memberName}`, `Designation: ${v.designation}`, 'Stamp & Seal (for Organization DSC)'],
-        place: v.place,
-        date: v.docDate,
-      },
-    }),
+      };
+    },
   },
 
   // 8. Authorized-Signatory-Letter.pdf (VSign CA Organization)
@@ -458,7 +505,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Employee / Applicant Name', defaultValue: 'Mr. Amitbhai S. Desai', section: 'client' },
       { key: 'applicantEmail', label: 'Applicant Email ID', defaultValue: 'amit.desai@example.com', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No.', defaultValue: '9876501234', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -475,6 +522,11 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
         { type: 'quote', text: '(Note - Below information should be same as used in KYC Account)' },
         {
           type: 'table',
+          headers: ['Applicant Name', 'Email ID', 'Mobile no.'],
+          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
+        },
+        {
+          type: 'table',
           headers: ['Authorized Person Particulars', 'Details'],
           rows: [
             ['Authorized Person Name', v.memberName],
@@ -488,13 +540,8 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
           ],
         },
         {
-          type: 'table',
-          headers: ['Applicant Name', 'Email ID', 'Mobile No.'],
-          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
-        },
-        {
           type: 'quote',
-          text: 'Enclosed: ID card of Authorized signatory / identity letter issued by the organization / Proof of individual’s association with organization.',
+          text: 'Enclosed: ID card of Authorized signatory / identity letter issued by the organization / Proof of individuals’ association with organization.',
         },
       ],
       signatureBlock: {
@@ -514,7 +561,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Applicant Government Employee Name', defaultValue: 'Shri Nilesh P. Parmar', section: 'client' },
       { key: 'applicantEmail', label: 'Applicant Govt. Email ID', defaultValue: 'nilesh.parmar@gov.in', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No.', defaultValue: '9825011223', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -531,10 +578,15 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
         { type: 'quote', text: '(Note - Below information should be same as used in KYC Account)' },
         {
           type: 'table',
+          headers: ['Applicant Name', 'Email ID', 'Mobile no.'],
+          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
+        },
+        {
+          type: 'table',
           headers: ['Authorized Person Particulars', 'Details'],
           rows: [
             ['Authorized Person Name', v.memberName],
-            ['Organization / Department Name', v.firmName],
+            ['Organization Name', v.firmName],
             ['Position / Designation', v.designation],
             ['Organization Identity Card Number', v.orgIdNumber],
             ['Office Address', v.firmAddress],
@@ -544,13 +596,8 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
           ],
         },
         {
-          type: 'table',
-          headers: ['Applicant Name', 'Email ID', 'Mobile No.'],
-          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
-        },
-        {
           type: 'quote',
-          text: 'Enclosed: ID card of Authorized signatory / identity letter issued by the organization / Proof of individual association with organization.',
+          text: 'Enclosed: ID card of Authorized signatory / identity letter issued by the organization / Proof of individuals association with organization.',
         },
       ],
       signatureBlock: {
@@ -570,13 +617,13 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Bank Employee Applicant Name', defaultValue: 'Smt. Kavita R. Solanki', section: 'client' },
       { key: 'applicantEmail', label: 'Applicant Bank Email ID', defaultValue: 'kavita.solanki@bankexample.co.in', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No.', defaultValue: '9898012345', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
       letterhead: buildLetterhead(v),
       title: 'BANK AUTHORIZED SIGNATORY LETTER TO CA FOR e-Sign/DSC',
-      subtitle: '(To be submitted to CA by Branch Manager / Controlling Authority / HoD)',
+      subtitle: '(To be submitted to CA by Authorized Signatory)',
       dateLine: `Date: ${v.docDate}`,
       addresseeLines: ['To,', 'VSign CA,', '2nd Floor, Bhavna Building, V.S. Marg,', 'Prabhadevi, Mumbai – 400025.'],
       paragraphs: [
@@ -587,30 +634,30 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
         { type: 'quote', text: '(Note - Below information should be same as used in KYC Account)' },
         {
           type: 'table',
-          headers: ['Authorizing Bank Officer Particulars', 'Details'],
+          headers: ['Applicant Name', 'Email ID', 'Mobile no.'],
+          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
+        },
+        {
+          type: 'table',
+          headers: ['Authorized Person Particulars', 'Details'],
           rows: [
             ['Authorized Person Name', v.memberName],
-            ['Bank / Branch Organization Name', v.firmName],
+            ['Organization Name', v.firmName],
             ['Position / Designation', v.designation],
-            ['Bank Identity Card Number', v.orgIdNumber],
-            ['Branch / Office Address', v.firmAddress],
+            ['Organization Identity Card Number', v.orgIdNumber],
+            ['Office Address', v.firmAddress],
             ['Office Tel No.', v.officeTel],
             ['Mobile No.', v.firmPhone],
             ['Email ID', v.firmEmail],
           ],
         },
         {
-          type: 'table',
-          headers: ['Applicant Name', 'Email ID', 'Mobile No.'],
-          rows: [[v.applicantName, v.applicantEmail, v.applicantMobile]],
-        },
-        {
           type: 'quote',
-          text: 'Enclosed: Bank ID card / appointment or serving letter of Authorized signatory and Applicant.',
+          text: 'Enclosed: ID card of Authorized signatory / identity letter issued by the organization / Proof of individuals association with organization.',
         },
       ],
       signatureBlock: {
-        rightTitle: 'Signature (Bank Seal & Branch Stamp)',
+        rightTitle: 'Signature (Seal & Stamp)',
         rightLines: [`${v.memberName}`, `${v.designation}`, `Date: ${v.docDate}`],
         place: v.place,
         date: v.docDate,
@@ -625,7 +672,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'employeeDesig', label: 'Designation of the Employee', defaultValue: 'Assistant Engineer / Officer', section: 'client' },
       { key: 'employeeId', label: 'Employee ID / Identity Details', defaultValue: 'EMP-2026-089', section: 'specific' },
       { key: 'employeeDept', label: 'Department of the Employee', defaultValue: 'Accounts & e-Procurement Department', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -674,7 +721,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'meetingAddress', label: 'Place / Registered Office of Meeting', defaultValue: firm.address, section: 'client' },
       { key: 'authorizedPerson', label: 'Authorized Person (Mr./Ms.)', defaultValue: 'Mr. Vikramaditya N. Mehta', section: 'specific' },
       { key: 'caRecipient', label: 'Furnished To (Certifying Authority)', defaultValue: 'Verasys Technologies Pvt. Limited (VSign CA)', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -719,51 +766,54 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Applicant Name (As per Certificate)', defaultValue: 'Shri Rajesh Kumar Patel', section: 'client' },
       { key: 'serialNo', label: 'Serial No. of Certificate', defaultValue: '7C14B09E2A3155F0', section: 'specific' },
       { key: 'revocationDateTime', label: 'Revocation Date & Time', defaultValue: '23rd December, 2026 at 12:00 PM', section: 'specific' },
-      { key: 'certClass', label: 'Certificate Class', type: 'select', options: ['Class 3', 'Class 2'], defaultValue: 'Class 3', section: 'specific' },
-      { key: 'certType', label: 'Certificate Type', type: 'select', options: ['Only Signing', 'Document Signer', 'Code Signer', 'SSL', 'Combo (Signing + Encryption)'], defaultValue: 'Only Signing', section: 'specific' },
+      { key: 'certClass', label: 'Certificate Class', type: 'select', options: ['Class 3', 'Class 2', 'Document Signer', 'Code Signer', 'SSL'], defaultValue: 'Class 3', section: 'specific' },
+      { key: 'certType', label: 'Certificate Type', type: 'select', options: ['Only Signing', 'Certificate Type (Encryption / Combo)'], defaultValue: 'Only Signing', section: 'specific' },
       { key: 'reason', label: 'Reason for Revocation', type: 'select', options: ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', 'Other (Please Specify)'], defaultValue: 'Private Key Compromise', section: 'specific' },
       { key: 'otherNote', label: 'Specification (if Other)', defaultValue: 'Token lost / misplaced', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
-    render: (v) => ({
-      letterhead: buildLetterhead(v),
-      title: 'DIGITAL SIGNATURE CERTIFICATE REVOCATION REQUEST FORM',
-      subtitle: 'Certifying Authority: VERASYS TECHNOLOGIES PRIVATE LIMITED (VSign CA)',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: [
-        'To,',
-        'Verasys Technologies Private Limited,',
-        '2nd Floor, Bhavna Building, V.S. Marg, Prabhadevi, Mumbai – 400025',
-        'Website: www.vsign.in  |  Contact: +91 22 43156000  |  Email: info@vsign.in',
-      ],
-      subject: `DSC Revocation Request — Application ID: ${v.applicationId}`,
-      paragraphs: [
-        {
-          type: 'table',
-          headers: ['Revocation Request Field', 'Submitted Details'],
-          rows: [
-            ['Application ID', v.applicationId],
-            ['Applicant Name (As per Certificate)', v.applicantName],
-            ['Certificate Class', v.certClass],
-            ['Certificate Type', v.certType],
-            ['Serial No. of Certificate', v.serialNo],
-            ['Revocation Date & Time', v.revocationDateTime],
-            ['Reason for Revocation', `${v.reason}${v.otherNote ? ` — ${v.otherNote}` : ''}`],
-          ],
+    render: (v) => {
+      const ck = (opt: string, cur: string) => `${cur === opt ? '[X]' : '[ ]'} ${opt}`;
+      return {
+        letterhead: buildLetterhead(v),
+        title: 'DIGITAL SIGNATURE CERTIFICATE REVOCATION REQUEST FORM',
+        subtitle: 'Certifying Authority: VERASYS TECHNOLOGIES PRIVATE LIMITED (VSign CA)',
+        dateLine: `Date: ${v.docDate}`,
+        addresseeLines: [
+          'To,',
+          'Verasys Technologies Private Limited,',
+          '2nd Floor, Bhavna Building, V.S. Marg, Prabhadevi, Mumbai – 400025',
+          'Website: www.vsign.in  |  Contact: 91 22 43156000  |  Email: info@vsign.in',
+        ],
+        subject: `DSC Revocation Request — Application ID: ${v.applicationId}`,
+        paragraphs: [
+          {
+            type: 'table',
+            headers: ['Revocation Request Field', 'Submitted Details / Selection'],
+            rows: [
+              ['Application ID', v.applicationId],
+              ['Applicant Name (As per Certificate)', v.applicantName],
+              ['Certificate Class', ['Class 2', 'Class 3', 'Document Signer', 'Code Signer', 'SSL'].map((o) => ck(o, v.certClass)).join('   ')],
+              ['Certificate Type', ['Only Signing', 'Certificate Type (Encryption / Combo)'].map((o) => ck(o, v.certType)).join('   ')],
+              ['Reason for Revocation', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', `Other (Please Specify)${v.reason.startsWith('Other') && v.otherNote ? `: ${v.otherNote}` : ''}`].map((o, idx) => ck(idx === 4 ? 'Other (Please Specify)' : o, v.reason).replace(idx === 4 ? 'Other (Please Specify)' : '', o)).join('  |  ')],
+              ['Serial No. of Certificate', v.serialNo],
+              ['Revocation Date & Time', v.revocationDateTime],
+            ],
+          },
+          {
+            type: 'paragraph',
+            text: 'I/We request Verasys Technologies Private Limited to revoke the above-mentioned Digital Signature Certificate immediately upon verification.',
+          },
+        ],
+        signatureBlock: {
+          rightTitle: 'Signature of Certificate Holder / Authorised Signatory',
+          rightLines: [`Name: ${v.memberName}`, `Designation: ${v.designation}`, 'Organization Seal & Stamp'],
+          place: v.place,
+          date: v.docDate,
         },
-        {
-          type: 'paragraph',
-          text: 'I/We request Verasys Technologies Private Limited to revoke the above-mentioned Digital Signature Certificate immediately upon verification.',
-        },
-      ],
-      signatureBlock: {
-        rightTitle: 'Signature of Certificate Holder / Authorised Signatory',
-        rightLines: [`Name: ${v.memberName}`, `Designation: ${v.designation}`, 'Organization Seal & Stamp'],
-        place: v.place,
-        date: v.docDate,
-      },
-    }),
+      };
+    },
   },
 
   // 14. Authorization_letter_formt_for_corporte_and_proprietor_draft.docx (XtraTrust)
@@ -772,7 +822,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Authorized Applicant Name', defaultValue: 'Mr. Bhaveshbhai G. Virani', section: 'client' },
       { key: 'idDetails', label: 'Director / Partner / Signatory Govt. ID Card Details', defaultValue: 'PAN: AABPV1234K (Govt.-issued ID with Signature)', section: 'specific' },
       { key: 'websiteRef', label: 'Company Website (if any)', defaultValue: 'https://www.exampleenterprise.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -825,7 +875,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'govtIdNumber', label: 'Govt. Identity Card Number (with Signature)', defaultValue: 'GJ-GOV-88412', section: 'specific' },
       { key: 'officeTel', label: 'Office Tel No.', defaultValue: '0285-2634500', section: 'specific' },
       { key: 'websiteRef', label: 'Website Reference (Optional)', defaultValue: 'https://gujarat.gov.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -877,7 +927,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'selfApplicantName', label: 'Self-Authorizing Officer Name', defaultValue: firm.memberName, section: 'client' },
       { key: 'govtIdNumber', label: 'Government Identity Details / Card No.', defaultValue: 'GAZ-GJ-2026-109', section: 'specific' },
       { key: 'websiteRef', label: 'Department Website (if any)', defaultValue: 'https://gujarat.gov.in', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -931,7 +981,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantPan', label: 'Applicant PAN Number', defaultValue: 'ACZPJ4512N', section: 'specific' },
       { key: 'applicantDesig', label: 'Applicant Designation', defaultValue: 'Authorized Representative / Manager', section: 'specific' },
       { key: 'authorizingIdNo', label: 'Authorizing Person Identity Number (Attached)', defaultValue: 'PAN / Org ID: AABPS9988L', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -981,7 +1031,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Applicant Employee Name', defaultValue: 'Shri Manishbhai K. Bhatt', section: 'client' },
       { key: 'applicantDesig', label: 'Applicant Designation', defaultValue: 'Executive Engineer', section: 'specific' },
       { key: 'empCode', label: 'Employee Code / Employee ID No.', defaultValue: 'GOV-EMP-45012', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -1040,7 +1090,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'meetingAddress', label: 'Board Meeting Address', defaultValue: firm.address, section: 'client' },
       { key: 'authorizedPerson', label: 'Authorized Person (Mr./Ms.)', defaultValue: 'Mr. Sanjaykumar T. Patel', section: 'specific' },
       { key: 'authorizedDesig', label: 'Authorized Person Designation', defaultValue: 'Director / Authorised Signatory', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -1084,7 +1134,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       { key: 'applicantName', label: 'Document Signer Applicant Name', defaultValue: 'Shri Harshadbhai L. Mehta', section: 'client' },
       { key: 'applicantMobile', label: 'Verified Active Mobile No. for DSC', defaultValue: '9825098765', section: 'specific' },
       { key: 'caCompany', label: 'Certifying Authority', defaultValue: 'Professional Digisign Private Limited', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -1133,7 +1183,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
   'prodigisign-doc-signer-security': {
     fields: (firm) => [
       { key: 'applicantName', label: 'Custodian / Applicant Name', defaultValue: 'Shri Harshadbhai L. Mehta', section: 'client' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: DEFAULT_GUIDE,
     render: (v) => ({
@@ -1205,7 +1255,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
       },
       { key: 'clientName', label: 'Prepared For (Applicant / Client Name)', defaultValue: 'M/s. A B Infotech Client', section: 'client' },
       { key: 'dgftApplicable', label: 'DGFT / IEC Application?', type: 'select', options: ['No', 'Yes — Include IEC Certificate & Branch Code 00/000/001 Rule'], defaultValue: 'No', section: 'specific' },
-      ...letterPadHeaderFields(firm),
+      ...letterHeadFields(firm),
     ],
     guide: {
       ...DEFAULT_GUIDE,
@@ -1343,11 +1393,11 @@ export const DSC_KIT_ITEM_SPECS: Array<{
 }> = [
   {
     id: 'dsc-letter-pad',
-    name: 'Universal DSC Letter Pad & Authorization Builder',
-    subCategory: 'Letter Pad & Universal',
+    name: 'Universal DSC Authorization Letter Builder',
+    subCategory: 'Universal & General',
     lawRef: 'IT Act, 2000 & CCA Identity Verification Guidelines',
-    filingInfo: 'Print on Letter Pad (PDF & .docx)',
-    summary: 'Customizable Organization Letter Pad with Authorizing Signatory, PAN, Mobile, Email, and Rubber Seal block for any Certifying Authority.',
+    filingInfo: 'Print on Organization Letterhead (PDF & .docx)',
+    summary: 'Customizable Organization Letterhead Authorization Letter with Authorizing Signatory, PAN, Mobile, Email, and Rubber Seal block for any Certifying Authority.',
   },
   {
     id: 'ab-infotech-dsc-provide-letter',
@@ -1375,11 +1425,19 @@ export const DSC_KIT_ITEM_SPECS: Array<{
   },
   {
     id: 'speedsign-org-authorization-letter',
-    name: 'Speed Sign CA – Organization eKYC & DSC Authorization Letter',
+    name: 'Speed Sign CA – Organization eKYC & DSC Letter (with KYC Table)',
     subCategory: 'Speed Sign CA',
     lawRef: 'IT Act, 2000 & Speed Sign eKYC Guidelines',
     filingInfo: 'Org Letterhead + KYC Table',
     summary: 'Authorization Letter to Speed Sign Technologies Pvt. Ltd. (Jaipur) with applicant PAN, designation, physical verification clause, and KYC details table.',
+  },
+  {
+    id: 'speedsign-single-applicant-letter',
+    name: 'Speed Sign CA – Authorization Letter (Single Applicant PAN)',
+    subCategory: 'Speed Sign CA',
+    lawRef: 'IT Act, 2000 & Speed Sign Single Applicant Format',
+    filingInfo: 'AUTHORIZED_SIGNATORY_LETTER.pdf',
+    summary: 'Standard Speed Sign CA Authorization Letter certifying applicant PAN, designation, physical verification, and revocation clause.',
   },
   {
     id: 'speedsign-govt-signatory-letter',
@@ -1526,7 +1584,7 @@ export function buildDscAuthorizeCatalogItems(): ToolItem[] {
     kitId: 'dsc-authorize-kit',
     href: `/free-tools/dsc-authorize-kit/${spec.id}`,
     name: spec.name,
-    category: 'DSC Authorization & Letter Pad',
+    category: 'DSC Authorization Letters',
     subCategory: spec.subCategory,
     lawRef: spec.lawRef,
     filingInfo: spec.filingInfo,

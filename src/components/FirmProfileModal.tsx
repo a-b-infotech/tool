@@ -37,9 +37,11 @@ export const FirmProfileModal: React.FC<FirmProfileModalProps> = ({
 
   const fields: { key: keyof FirmProfile; label: string; placeholder?: string }[] = [
     { key: 'firmName', label: 'Company / Firm / Practice Name', placeholder: 'A B Infotech' },
-    { key: 'frn', label: 'FRN / GSTIN / Reg. No.', placeholder: '24AABFA0000A1Z5' },
+    { key: 'frn', label: 'FRN (Firm Reg. No.)', placeholder: '123456W' },
+    { key: 'gstin', label: 'GSTIN', placeholder: '24AABFA0000A1Z5' },
     { key: 'memberName', label: 'Authorised Signatory / CA Name', placeholder: 'Abhishek Sheth' },
-    { key: 'membershipNo', label: 'ICAI Membership / Reg. ID', placeholder: 'Membership or ID No.' },
+    { key: 'membershipNo', label: 'ICAI / Membership No.', placeholder: '123456' },
+    { key: 'registrationId', label: 'Reg. ID / DIN', placeholder: 'DSC-REG-001' },
     { key: 'designation', label: 'Designation', placeholder: 'Proprietor / Partner / Director' },
     { key: 'city', label: 'City / Place', placeholder: 'Junagadh' },
     { key: 'email', label: 'Official Email', placeholder: 'abinfodsc@gmail.com' },

@@ -75,7 +75,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             Log in to your account
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Use your registered email &amp; password to access all 211 tools and Firm Profile.
+            Use your registered email &amp; password to access all 212 tools and Firm Profile.
           </p>
         </div>
 
@@ -174,6 +174,8 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const [phone, setPhone] = useState('');
   const [firmName, setFirmName] = useState('');
   const [frn, setFrn] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [membershipNo, setMembershipNo] = useState('');
   const [membershipOrRegNo, setMembershipOrRegNo] = useState('');
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
@@ -208,6 +210,8 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
         phone,
         firmName,
         frn,
+        gstin,
+        membershipNo,
         membershipOrRegNo,
         city,
         address,
@@ -296,8 +300,8 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-1">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Company / Firm Name *
               </label>
@@ -312,25 +316,52 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                FRN / GSTIN
+                FRN (Firm Reg. No.)
               </label>
               <input
                 type="text"
                 value={frn}
                 onChange={(e) => setFrn(e.target.value)}
-                placeholder="FRN or GSTIN"
+                placeholder="123456W"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                GSTIN
+              </label>
+              <input
+                type="text"
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value)}
+                placeholder="24AABFA0000A1Z5"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Membership / Reg. ID
+                Membership No.
+              </label>
+              <input
+                type="text"
+                value={membershipNo}
+                onChange={(e) => setMembershipNo(e.target.value)}
+                placeholder="ICAI Membership No."
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Reg. ID
               </label>
               <input
                 type="text"
                 value={membershipOrRegNo}
                 onChange={(e) => setMembershipOrRegNo(e.target.value)}
-                placeholder="ICAI Mem. / DIN"
+                placeholder="Reg. ID / DIN"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -481,7 +512,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         <h1 className="font-display text-2xl font-semibold text-slate-900">Not logged in</h1>
         <p className="mt-2 text-sm text-slate-600">
           Sign in or create a free account to access Firm Profile, auto-fill signup details in all
-          forms, and use all 211 tools.
+          forms, and use all 212 tools.
         </p>
         <div className="mt-5 flex justify-center gap-3">
           <Link
@@ -573,12 +604,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               <dd className="text-right">{firmProfile.designation}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="font-semibold text-slate-700">FRN / GSTIN:</dt>
+              <dt className="font-semibold text-slate-700">FRN:</dt>
               <dd className="text-right">{firmProfile.frn || '—'}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="font-semibold text-slate-700">Membership / Reg. ID:</dt>
+              <dt className="font-semibold text-slate-700">GSTIN:</dt>
+              <dd className="text-right">{firmProfile.gstin || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Membership No.:</dt>
               <dd className="text-right">{firmProfile.membershipNo || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Reg. ID:</dt>
+              <dd className="text-right">{firmProfile.registrationId || '—'}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="font-semibold text-slate-700">Phone:</dt>

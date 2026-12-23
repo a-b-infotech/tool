@@ -56,9 +56,10 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     setValues((prev) => ({
       ...prev,
       ...(prev.firmName !== undefined ? { firmName: firmProfile.firmName } : {}),
-      ...(prev.frn !== undefined ? { frn: firmProfile.frn } : {}),
+      ...(prev.frn !== undefined ? { frn: firmProfile.frn || firmProfile.gstin } : {}),
+      ...(prev.gstin !== undefined ? { gstin: firmProfile.gstin } : {}),
       ...(prev.memberName !== undefined ? { memberName: firmProfile.memberName } : {}),
-      ...(prev.membershipNo !== undefined ? { membershipNo: firmProfile.membershipNo } : {}),
+      ...(prev.membershipNo !== undefined ? { membershipNo: firmProfile.membershipNo || firmProfile.registrationId } : {}),
       ...(prev.designation !== undefined ? { designation: firmProfile.designation } : {}),
       ...(prev.firmAddress !== undefined ? { firmAddress: firmProfile.address } : {}),
       ...(prev.firmEmail !== undefined ? { firmEmail: firmProfile.email } : {}),

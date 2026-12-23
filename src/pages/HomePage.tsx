@@ -52,11 +52,11 @@ export const HomePage: React.FC = () => {
               {BRAND.name} · {ALL_TOOLS.length} Free CA, DSC &amp; PDF Tools
             </span>
             <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-              Free document formats, DSC letter pads, CA certificates &amp; PDF tools by {BRAND.name}
+              Free document formats, DSC letters, CA certificates &amp; PDF tools by {BRAND.name}
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-slate-600">
               Automated partnership deeds, company incorporation kits, audit engagement letters, 50
-              board resolutions, 100 ICAI-aligned CA certificates, 22 DSC authorization letter pads,
+              board resolutions, 100 ICAI-aligned CA certificates, 23 DSC authorization letters,
               and 17 client-side PDF tools. Fill a simple form, preview live as you type, and
               download PDF or editable Word.
             </p>
@@ -72,7 +72,7 @@ export const HomePage: React.FC = () => {
                 to="/free-tools/dsc-authorize-kit"
                 className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100"
               >
-                DSC Authorize Letter Pad (22)
+                DSC Letter (23)
               </Link>
               <Link
                 to="/free-tools/pdf-toolkit"
@@ -243,7 +243,7 @@ export const HomePage: React.FC = () => {
               {
                 step: '1',
                 title: 'Pick a format or PDF tool',
-                body: `Browse all ${ALL_TOOLS.length} tools across Partnership, Incorporation, Audit, Board Resolutions, CA Certificates, DSC Authorize Letter Pads, or the PDF Toolkit.`,
+                body: `Browse all ${ALL_TOOLS.length} tools across Partnership, Incorporation, Audit, Board Resolutions, CA Certificates, DSC Authorize Letters, or the PDF Toolkit.`,
               },
               {
                 step: '2',

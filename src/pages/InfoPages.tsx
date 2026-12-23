@@ -26,9 +26,9 @@ export const AboutPage: React.FC = () => (
         registrations (Udyam/MSME, IEC, FSSAI, GST), and web/software utilities.
       </p>
       <p>
-        This free tools suite brings together 194 automated statutory &amp; DSC authorization document
+        This free tools suite brings together 195 automated statutory &amp; DSC authorization document
         formats (Partnership Deeds, Company Incorporation Kits, Audit Engagement Letters, 50 Board
-        Resolutions, 100 CA Certificates, and 22 DSC Authorize Letter Pad formats) alongside 17
+        Resolutions, 100 CA Certificates, and 23 DSC Authorize Letter formats) alongside 17
         privacy-first PDF utilities in one fast browser workspace.
       </p>
 

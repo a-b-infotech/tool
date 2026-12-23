@@ -114,7 +114,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   }`
                 }
               >
-                DSC Letter Pad
+                DSC Letter
               </NavLink>
               <Link
                 to="/#services"
@@ -251,7 +251,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg px-3 py-2 font-medium text-slate-800 hover:bg-indigo-50"
               >
-                DSC Authorize Letter Pad (22)
+                DSC Authorize Letter (23)
               </Link>
               <Link
                 to="/free-tools/pdf-toolkit"
@@ -404,7 +404,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   </li>
                   <li>
                     <Link to="/free-tools/dsc-authorize-kit" className="hover:text-indigo-800">
-                      DSC Authorize Letter Pad Kit
+                      DSC Authorize Letter Kit
                     </Link>
                   </li>
                   <li>
@@ -526,7 +526,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search any of ${ALL_TOOLS.length} tools (e.g., DSC Letter Pad, DIR-2, SA 210, RERA, Merge PDF)...`}
+                placeholder={`Search any of ${ALL_TOOLS.length} tools (e.g., DSC Letter, DIR-2, SA 210, RERA, Merge PDF)...`}
                 className="w-full text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button

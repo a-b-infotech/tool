@@ -9,6 +9,8 @@ export interface UserAccount {
   phone: string;
   firmName: string;
   frn?: string;
+  gstin?: string;
+  membershipNo?: string;
   membershipOrRegNo: string;
   city?: string;
   address?: string;
@@ -16,8 +18,6 @@ export interface UserAccount {
   createdAt: string;
   lastLoginAt?: string;
   role: 'admin' | 'user';
-  salt?: string;
-  passwordHash?: string;
   password?: string;
 }
 
@@ -104,8 +104,10 @@ export function userToFirmProfile(user: UserAccount | null): FirmProfile {
   return {
     firmName: user.firmName || DEFAULT_FIRM_PROFILE.firmName,
     frn: user.frn || '',
+    gstin: user.gstin || '',
     memberName: user.fullName || DEFAULT_FIRM_PROFILE.memberName,
-    membershipNo: user.membershipOrRegNo || '',
+    membershipNo: user.membershipNo || '',
+    registrationId: user.membershipOrRegNo || '',
     designation: user.designation || DEFAULT_FIRM_PROFILE.designation,
     address: user.address || '',
     city: user.city || '',
@@ -176,6 +178,8 @@ export async function registerUser(input: {
   phone: string;
   firmName: string;
   frn: string;
+  gstin: string;
+  membershipNo: string;
   membershipOrRegNo: string;
   designation: string;
   city: string;
@@ -198,6 +202,8 @@ export async function registerUser(input: {
     phone: input.phone.trim(),
     firmName: input.firmName.trim() || input.fullName.trim(),
     frn: input.frn.trim(),
+    gstin: input.gstin.trim(),
+    membershipNo: input.membershipNo.trim(),
     membershipOrRegNo: input.membershipOrRegNo.trim(),
     city: input.city.trim(),
     address: input.address.trim(),
@@ -277,8 +283,10 @@ export async function syncFirmProfileToSheet(profile: FirmProfile): Promise<User
     sessionToken: cur.sessionToken,
     firmName: profile.firmName,
     frn: profile.frn,
+    gstin: profile.gstin,
     memberName: profile.memberName,
     membershipNo: profile.membershipNo,
+    registrationId: profile.registrationId,
     designation: profile.designation,
     address: profile.address,
     city: profile.city,
@@ -320,6 +328,8 @@ export async function adminInsertUser(input: {
   phone: string;
   firmName: string;
   frn: string;
+  gstin: string;
+  membershipNo: string;
   membershipOrRegNo: string;
   city: string;
   address: string;
@@ -342,6 +352,8 @@ export async function adminUpdateUser(input: {
   phone: string;
   firmName: string;
   frn: string;
+  gstin: string;
+  membershipNo: string;
   membershipOrRegNo: string;
   city: string;
   address: string;
@@ -349,8 +361,6 @@ export async function adminUpdateUser(input: {
   role?: 'admin' | 'user';
   createdAt?: string;
   lastLoginAt?: string;
-  salt?: string;
-  passwordHash?: string;
   newPassword?: string;
 }): Promise<UserAccount> {
   const cur = getActiveSession();

@@ -35,6 +35,8 @@ interface UserFormState {
   phone: string;
   firmName: string;
   frn: string;
+  gstin: string;
+  membershipNo: string;
   membershipOrRegNo: string;
   city: string;
   address: string;
@@ -42,8 +44,6 @@ interface UserFormState {
   role: 'admin' | 'user';
   createdAt: string;
   lastLoginAt: string;
-  salt: string;
-  passwordHash: string;
   oldPassword: string;
   password: string;
 }
@@ -55,6 +55,8 @@ const EMPTY_FORM: UserFormState = {
   phone: '',
   firmName: '',
   frn: '',
+  gstin: '',
+  membershipNo: '',
   membershipOrRegNo: '',
   city: '',
   address: '',
@@ -62,8 +64,6 @@ const EMPTY_FORM: UserFormState = {
   role: 'user',
   createdAt: '',
   lastLoginAt: '',
-  salt: '',
-  passwordHash: '',
   oldPassword: '',
   password: '',
 };
@@ -115,6 +115,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         r.phone.toLowerCase().includes(q) ||
         (r.city || '').toLowerCase().includes(q) ||
         (r.frn || '').toLowerCase().includes(q) ||
+        (r.gstin || '').toLowerCase().includes(q) ||
+        (r.membershipNo || '').toLowerCase().includes(q) ||
         (r.membershipOrRegNo || '').toLowerCase().includes(q)
     );
   }, [rows, search]);
@@ -134,6 +136,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       phone: row.phone,
       firmName: row.firmName,
       frn: row.frn || '',
+      gstin: row.gstin || '',
+      membershipNo: row.membershipNo || '',
       membershipOrRegNo: row.membershipOrRegNo || '',
       city: row.city || '',
       address: row.address || '',
@@ -141,8 +145,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       role: row.role,
       createdAt: row.createdAt || '',
       lastLoginAt: row.lastLoginAt || '',
-      salt: row.salt || '',
-      passwordHash: row.passwordHash || '',
       oldPassword: row.password || '',
       password: row.password || '',
     });
@@ -174,6 +176,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           phone: form.phone,
           firmName: form.firmName,
           frn: form.frn,
+          gstin: form.gstin,
+          membershipNo: form.membershipNo,
           membershipOrRegNo: form.membershipOrRegNo,
           city: form.city,
           address: form.address,
@@ -193,6 +197,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           phone: form.phone,
           firmName: form.firmName,
           frn: form.frn,
+          gstin: form.gstin,
+          membershipNo: form.membershipNo,
           membershipOrRegNo: form.membershipOrRegNo,
           city: form.city,
           address: form.address,
@@ -200,8 +206,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           role: form.role,
           createdAt: form.createdAt,
           lastLoginAt: form.lastLoginAt,
-          salt: form.salt,
-          passwordHash: form.passwordHash,
           newPassword:
             trimmedPass && (trimmedPass !== form.oldPassword || !form.oldPassword)
               ? trimmedPass
@@ -250,12 +254,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       'Phone',
       'FirmName',
       'FRN',
-      'RegNo',
+      'GSTIN',
+      'MembershipNo',
+      'RegID',
       'City',
       'Address',
       'Designation',
-      'Salt',
-      'PasswordHash',
       'LastLoginAt',
       'Role',
       'Password',
@@ -270,12 +274,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         r.phone,
         r.firmName,
         r.frn || '',
+        r.gstin || '',
+        r.membershipNo || '',
         r.membershipOrRegNo || '',
         r.city || '',
         r.address || '',
         r.designation || '',
-        r.salt || '',
-        r.passwordHash || '',
         r.lastLoginAt || '',
         r.role,
         r.password || '',
@@ -399,8 +403,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
               <tr>
                 <th className="px-4 py-3">Name &amp; Role</th>
-                <th className="px-4 py-3">Email &amp; Phone</th>
-                <th className="px-4 py-3">Firm / FRN / Reg ID</th>
+                <th className="px-4 py-3">Email, Phone &amp; Password</th>
+                <th className="px-4 py-3">Firm, FRN, GSTIN &amp; IDs</th>
                 <th className="px-4 py-3">City &amp; Address</th>
                 <th className="px-4 py-3">Last Login</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -447,8 +451,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     <td className="px-4 py-3 align-top">
                       <p className="font-medium text-slate-800">{row.firmName || '—'}</p>
                       <p className="text-slate-500">
-                        {row.frn ? `FRN/GSTIN: ${row.frn}` : 'FRN: —'}
-                        {row.membershipOrRegNo ? ` · ID: ${row.membershipOrRegNo}` : ''}
+                        FRN: {row.frn || '—'} · GSTIN: {row.gstin || '—'}
+                      </p>
+                      <p className="text-slate-500">
+                        Mem No: {row.membershipNo || '—'} · Reg ID: {row.membershipOrRegNo || '—'}
                       </p>
                     </td>
                     <td className="max-w-xs px-4 py-3 align-top">
@@ -577,7 +583,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700">
                     Company / Firm Name
                   </label>
@@ -589,22 +595,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">FRN / GSTIN</label>
+                  <label className="block text-xs font-semibold text-slate-700">FRN</label>
                   <input
                     type="text"
                     value={form.frn}
                     onChange={(e) => setForm({ ...form, frn: e.target.value })}
+                    placeholder="Firm Registration No."
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">GSTIN</label>
+                  <input
+                    type="text"
+                    value={form.gstin}
+                    onChange={(e) => setForm({ ...form, gstin: e.target.value })}
+                    placeholder="24AABFA0000A1Z5"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Membership / Reg. ID
+                    Membership No.
                   </label>
+                  <input
+                    type="text"
+                    value={form.membershipNo}
+                    onChange={(e) => setForm({ ...form, membershipNo: e.target.value })}
+                    placeholder="ICAI / Professional Membership No."
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">Reg. ID</label>
                   <input
                     type="text"
                     value={form.membershipOrRegNo}
                     onChange={(e) => setForm({ ...form, membershipOrRegNo: e.target.value })}
+                    placeholder="Registration / DIN / Certificate ID"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
@@ -617,7 +645,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-xs font-semibold text-slate-700">Address</label>
                   <input
                     type="text"
@@ -630,7 +658,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   <>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700">
-                        Created At (Timestamp)
+                        Created At
                       </label>
                       <input
                         type="text"
@@ -641,7 +669,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700">
-                        Last Login At (Timestamp)
+                        Last Login At
                       </label>
                       <input
                         type="text"
@@ -650,36 +678,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                         className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700">Salt</label>
-                      <input
-                        type="text"
-                        value={form.salt}
-                        onChange={(e) => setForm({ ...form, salt: e.target.value })}
-                        placeholder="Returned after deploying latest Code.gs"
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700">
-                        PasswordHash
-                      </label>
-                      <input
-                        type="text"
-                        value={form.passwordHash}
-                        onChange={(e) => setForm({ ...form, passwordHash: e.target.value })}
-                        placeholder="SHA-256 hash stored in Sheet"
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
-                      />
-                    </div>
                   </>
                 )}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between gap-2">
                     <label className="block text-xs font-semibold text-slate-700">
-                      {modalMode === 'insert'
-                        ? 'Password (min. 6 chars) *'
-                        : 'Old / Current Password (Editable)'}
+                      {modalMode === 'insert' ? 'Password (min. 6 chars) *' : 'Password'}
                     </label>
                     <button
                       type="button"
@@ -690,21 +694,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       Generate password
                     </button>
                   </div>
-                  {modalMode === 'edit' && (
-                    <div className="mt-1.5 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-xs">
-                      <span className="font-semibold text-indigo-950">Saved Old Password: </span>
-                      {form.oldPassword ? (
-                        <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-indigo-900 ring-1 ring-indigo-200">
-                          {form.oldPassword}
-                        </code>
-                      ) : (
-                        <span className="text-slate-600">
-                          Not recorded yet (legacy hashed user or updated Apps Script not deployed yet) — enter a password below and save to store &amp; display it.
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  <div className="relative mt-1.5">
+                  <div className="relative mt-1">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required={modalMode === 'insert'}
@@ -713,8 +703,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
                       placeholder={
                         modalMode === 'insert'
-                          ? 'Enter initial password'
-                          : 'Shows old password or enter new password (min. 6 chars)'
+                          ? 'Enter password'
+                          : 'Enter password (min. 6 chars)'
                       }
                       className="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm"
                     />
@@ -727,6 +717,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {modalMode === 'edit' && !form.oldPassword && (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      No saved password returned from Sheet yet — deploy updated Code.gs (New version) or save a password here once.
+                    </p>
+                  )}
                 </div>
               </div>
 
