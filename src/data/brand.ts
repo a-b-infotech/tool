@@ -4,8 +4,9 @@ export const BRAND = {
   domain: 'a-b-infotech.in',
   websiteUrl: 'https://a-b-infotech.in',
   signPortalUrl: 'https://sign.a-b-infotech.in/Token',
-  // Paste your deployed Google Apps Script Web App URL here OR set VITE_GSHEET_WEBAPP_URL in GitHub Actions / .env
-  gsheetWebAppUrl: (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() || '',
+  gsheetWebAppUrl:
+    (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() ||
+    'https://script.google.com/macros/s/AKfycbwPuONR5xQjPEGINv3wKna7QIVg2M6__9OLUaS8HdE8WTZQiYzO4BK6e0Zi-SGJmHtG8w/exec',
   phones: ['+91 70167 97720', '+91 94281 87869'],
   emails: ['abinfodsc@gmail.com', 'shethabhi11@gmail.com'],
   address:

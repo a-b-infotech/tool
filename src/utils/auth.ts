@@ -52,6 +52,7 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   if (!endpoint) throw new Error('Authentication service is not configured yet.');
   const res = await fetch(endpoint, {
     method: 'POST',
+    redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload),
   });
