@@ -116,22 +116,6 @@ export function userToFirmProfile(user: UserAccount | null): FirmProfile {
   };
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const data = new TextEncoder().encode(`ab-infotech-v1:${text}`);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  let hash = 2166136261;
-  for (let i = 0; i < data.length; i++) {
-    hash ^= data[i];
-    hash = Math.imul(hash, 16777619);
-  }
-  return `fnv_${(hash >>> 0).toString(16)}`;
-}
-
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
   if (!endpoint) {
@@ -190,8 +174,6 @@ export async function registerUser(input: {
   if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
   if (input.password.length < 6) throw new Error('Password must be at least 6 characters.');
 
-  const passwordHash = await sha256Hex(input.password);
-
   const resp = await callSheetApi<{
     user: UserAccount;
     sessionToken?: string;
@@ -208,7 +190,6 @@ export async function registerUser(input: {
     city: input.city.trim(),
     address: input.address.trim(),
     designation: input.designation.trim() || 'Proprietor / Partner',
-    passwordHash,
     password: input.password,
   });
 
@@ -225,7 +206,6 @@ export async function registerUser(input: {
 export async function loginUser(emailRaw: string, password: string): Promise<ActiveSession> {
   const email = emailRaw.trim().toLowerCase();
   if (!email || !password) throw new Error('Please enter both email and password.');
-  const passwordHash = await sha256Hex(password);
 
   const resp = await callSheetApi<{
     user: UserAccount;
@@ -233,7 +213,6 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
   }>({
     action: 'login',
     email,
-    passwordHash,
     password,
   });
 
