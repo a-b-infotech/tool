@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Eye,
+  EyeOff,
   FileSpreadsheet,
+  KeyRound,
   Lock,
   Pencil,
   Plus,
@@ -60,6 +63,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
   const [search, setSearch] = useState('');
   const [modalMode, setModalMode] = useState<'insert' | 'edit' | null>(null);
   const [form, setForm] = useState<UserFormState>(EMPTY_FORM);
+  const [showPassword, setShowPassword] = useState(true);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -105,6 +109,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
 
   const openInsert = () => {
     setForm(EMPTY_FORM);
+    setShowPassword(true);
     setModalError(null);
     setModalMode('insert');
   };
@@ -123,8 +128,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       designation: row.designation || '',
       password: '',
     });
+    setShowPassword(true);
     setModalError(null);
     setModalMode('edit');
+  };
+
+  const generatePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#';
+    let pw = '';
+    for (let i = 0; i < 10; i++) {
+      pw += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setForm((prev) => ({ ...prev, password: pw }));
+    setShowPassword(true);
   };
 
   const handleSaveModal = async (e: React.FormEvent) => {
@@ -434,7 +450,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       {/* Insert / Edit Modal */}
       {modalMode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <h2 className="font-display text-lg font-semibold text-slate-900">
                 {modalMode === 'insert' ? 'Insert New User into Sheet' : 'Edit User Record'}
@@ -541,22 +557,50 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {modalMode === 'insert'
-                      ? 'Password (min. 6 chars) *'
-                      : 'Reset Password (leave blank to keep current)'}
-                  </label>
-                  <input
-                    type="password"
-                    required={modalMode === 'insert'}
-                    minLength={modalMode === 'insert' ? 6 : undefined}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder={
-                      modalMode === 'insert' ? 'Enter initial password' : 'Optional new password'
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {modalMode === 'insert'
+                        ? 'Password (min. 6 chars) *'
+                        : 'Set / Reset Password (leave blank to keep current)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={generatePassword}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800 hover:underline"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      Generate password
+                    </button>
+                  </div>
+                  <div className="relative mt-1">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required={modalMode === 'insert'}
+                      minLength={modalMode === 'insert' ? 6 : undefined}
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      placeholder={
+                        modalMode === 'insert'
+                          ? 'Enter initial password'
+                          : 'Enter new password to reset'
+                      }
+                      className="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {modalMode === 'edit' && (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Existing passwords are stored as one-way SHA-256 hashes (cannot be decrypted).
+                      Type or generate a new password above to update it.
+                    </p>
+                  )}
                 </div>
               </div>
 
