@@ -97,7 +97,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             Log in to your account
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Access all 189 document formats, certificates &amp; PDF tools with your saved profile.
+            Unlock Firm Profile &amp; auto-fill your signup details across all 189 tools.
           </p>
         </div>
 
@@ -187,10 +187,14 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 
 export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const [fullName, setFullName] = useState('');
+  const [designation, setDesignation] = useState('Proprietor / Partner');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [firmName, setFirmName] = useState('');
+  const [frn, setFrn] = useState('');
   const [membershipOrRegNo, setMembershipOrRegNo] = useState('');
+  const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
   const [agreed, setAgreed] = useState(true);
@@ -214,11 +218,15 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
     try {
       const res = await registerUser({
         fullName,
+        designation,
         email,
         password,
         phone,
         firmName,
+        frn,
         membershipOrRegNo,
+        city,
+        address,
       });
       onAuthSuccess(res.user, loadFirmProfile());
       navigate('/account');
@@ -230,7 +238,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   };
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col justify-center px-4 py-10 sm:py-14">
+    <div className="mx-auto flex max-w-2xl flex-col justify-center px-4 py-10 sm:py-14">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="text-center">
           <span
@@ -247,7 +255,8 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             Create your free {BRAND.name} account
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Auto-fill your Firm / Business details across all 189 CA templates &amp; PDF tools.
+            Enter your firm &amp; signatory details once — every certificate, deed, and resolution
+            form auto-fills with these details after login.
           </p>
         </div>
 
@@ -255,7 +264,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Full Name *
+                Full Name / Signatory *
               </label>
               <input
                 type="text"
@@ -268,10 +277,39 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Mobile / Phone
+                Designation
+              </label>
+              <input
+                type="text"
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                placeholder="Proprietor / Partner / Director"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@domain.in"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Mobile / WhatsApp *
               </label>
               <input
                 type="tel"
+                required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 70167 97720"
@@ -280,27 +318,14 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Email Address *
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@domain.in"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-1">
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Company / Firm Name
+                Company / Firm Name *
               </label>
               <input
                 type="text"
+                required
                 value={firmName}
                 onChange={(e) => setFirmName(e.target.value)}
                 placeholder="A B Infotech"
@@ -309,13 +334,52 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                ICAI Mem. / GSTIN (Optional)
+                FRN / GSTIN
+              </label>
+              <input
+                type="text"
+                value={frn}
+                onChange={(e) => setFrn(e.target.value)}
+                placeholder="FRN or GSTIN"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Membership / Reg. ID
               </label>
               <input
                 type="text"
                 value={membershipOrRegNo}
                 onChange={(e) => setMembershipOrRegNo(e.target.value)}
-                placeholder="Optional Reg. No."
+                placeholder="ICAI Mem. / DIN"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                City / Place
+              </label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Junagadh"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Office Address
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Shop / Office No., Building, Street, City – PIN"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -431,7 +495,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-semibold text-slate-900">Not logged in</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Sign in or create a free account to manage your saved profile or export Excel/JSON backups.
+          Sign in or create a free account to access Firm Profile, auto-fill signup details in all
+          forms, or export Excel/JSON backups.
         </p>
         <div className="mt-5 flex justify-center gap-3">
           <Link
@@ -509,8 +574,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               <dd className="text-right">{firmProfile.memberName}</dd>
             </div>
             <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Designation:</dt>
+              <dd className="text-right">{firmProfile.designation}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
               <dt className="font-semibold text-slate-700">FRN / GSTIN:</dt>
-              <dd className="text-right">{firmProfile.frn}</dd>
+              <dd className="text-right">{firmProfile.frn || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Membership / Reg. ID:</dt>
+              <dd className="text-right">{firmProfile.membershipNo || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Phone:</dt>
+              <dd className="text-right">{firmProfile.phone}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="font-semibold text-slate-700">Email:</dt>
@@ -519,6 +596,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             <div className="flex justify-between gap-2">
               <dt className="font-semibold text-slate-700">City:</dt>
               <dd className="text-right">{firmProfile.city}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="font-semibold text-slate-700">Address:</dt>
+              <dd className="text-right">{firmProfile.address}</dd>
             </div>
           </dl>
 

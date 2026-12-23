@@ -18,6 +18,7 @@ var HEADERS = [
   'Email',
   'Phone',
   'FirmName',
+  'FRN',
   'RegNo',
   'City',
   'Address',
@@ -77,10 +78,11 @@ function rowToPublicUser_(row) {
     email: String(row[3]),
     phone: String(row[4]),
     firmName: String(row[5]),
-    membershipOrRegNo: String(row[6]),
-    city: String(row[7]),
-    address: String(row[8]),
-    designation: String(row[9]),
+    frn: String(row[6]),
+    membershipOrRegNo: String(row[7]),
+    city: String(row[8]),
+    address: String(row[9]),
+    designation: String(row[10]),
   };
 }
 
@@ -125,6 +127,7 @@ function doPost(e) {
         email,
         String(body.phone || '').trim(),
         String(body.firmName || fullName).trim(),
+        String(body.frn || '').trim(),
         String(body.membershipOrRegNo || '').trim(),
         String(body.city || '').trim(),
         String(body.address || '').trim(),
@@ -151,15 +154,15 @@ function doPost(e) {
       }
 
       var row = sheet.getRange(rowIndex, 1, 1, HEADERS.length).getValues()[0];
-      var storedSalt = String(row[10]);
-      var storedHash = String(row[11]);
+      var storedSalt = String(row[11]);
+      var storedHash = String(row[12]);
       var computed = sha256Hex_(storedSalt + ':' + loginHash);
 
       if (computed !== storedHash) {
         return jsonResponse_({ ok: false, error: 'Invalid email or password.' });
       }
 
-      sheet.getRange(rowIndex, 13).setValue(new Date().toISOString());
+      sheet.getRange(rowIndex, 14).setValue(new Date().toISOString());
       return jsonResponse_({ ok: true, user: rowToPublicUser_(row) });
     }
 
@@ -173,10 +176,11 @@ function doPost(e) {
       current[2] = String(body.memberName || current[2]);
       current[4] = String(body.phone || current[4]);
       current[5] = String(body.firmName || current[5]);
-      current[6] = String(body.membershipNo || current[6]);
-      current[7] = String(body.city || current[7]);
-      current[8] = String(body.address || current[8]);
-      current[9] = String(body.designation || current[9]);
+      current[6] = String(body.frn || current[6]);
+      current[7] = String(body.membershipNo || current[7]);
+      current[8] = String(body.city || current[8]);
+      current[9] = String(body.address || current[9]);
+      current[10] = String(body.designation || current[10]);
       sheet.getRange(idx, 1, 1, HEADERS.length).setValues([current]);
       return jsonResponse_({ ok: true, user: rowToPublicUser_(current) });
     }
@@ -188,4 +192,3 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
-

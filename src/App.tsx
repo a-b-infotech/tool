@@ -59,7 +59,10 @@ export const App: React.FC = () => {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/free-tools" element={<FreeToolsPage />} />
-          <Route path="/free-tools/*" element={<ToolPage firmProfile={firmProfile} />} />
+          <Route
+            path="/free-tools/*"
+            element={<ToolPage firmProfile={firmProfile} isLoggedIn={Boolean(user)} />}
+          />
           <Route path="/login" element={<LoginPage onAuthSuccess={handleAuthSuccess} />} />
           <Route path="/signup" element={<SignUpPage onAuthSuccess={handleAuthSuccess} />} />
           <Route

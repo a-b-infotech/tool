@@ -25,12 +25,14 @@ interface DocumentWorkspaceProps {
   kit: KitDefinition;
   tool: ToolItem;
   firmProfile: FirmProfile;
+  isLoggedIn: boolean;
 }
 
 export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   kit,
   tool,
   firmProfile,
+  isLoggedIn,
 }) => {
   const engine = useMemo(() => resolveToolEngine(tool, firmProfile), [tool, firmProfile]);
 
@@ -48,9 +50,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   useEffect(() => {
     setValues(buildDefaults());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tool.slug]);
+  }, [tool.slug, firmProfile, isLoggedIn]);
 
-  const applySavedFirm = () => {
+  const applySavedFirm = (includeEntity = false) => {
     setValues((prev) => ({
       ...prev,
       ...(prev.firmName !== undefined ? { firmName: firmProfile.firmName } : {}),
@@ -61,6 +63,23 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
       ...(prev.firmAddress !== undefined ? { firmAddress: firmProfile.address } : {}),
       ...(prev.firmEmail !== undefined ? { firmEmail: firmProfile.email } : {}),
       ...(prev.place !== undefined ? { place: firmProfile.city } : {}),
+      ...(prev.executionPlace !== undefined ? { executionPlace: firmProfile.city } : {}),
+      ...(prev.signingDirector !== undefined
+        ? { signingDirector: `${firmProfile.memberName} (${firmProfile.designation})` }
+        : {}),
+      ...(includeEntity && prev.entityName !== undefined ? { entityName: firmProfile.firmName } : {}),
+      ...(includeEntity && prev.companyName !== undefined ? { companyName: firmProfile.firmName } : {}),
+      ...(includeEntity && prev.firmEntityName !== undefined
+        ? { firmEntityName: firmProfile.firmName }
+        : {}),
+      ...(includeEntity && prev.panOrCin !== undefined ? { panOrCin: firmProfile.frn } : {}),
+      ...(includeEntity && prev.entityAddress !== undefined
+        ? { entityAddress: firmProfile.address }
+        : {}),
+      ...(includeEntity && prev.companyAddress !== undefined
+        ? { companyAddress: firmProfile.address }
+        : {}),
+      ...(includeEntity && prev.regOffice !== undefined ? { regOffice: firmProfile.address } : {}),
     }));
   };
 
@@ -221,15 +240,35 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 <p className="text-xs font-semibold text-indigo-950">Fill details below</p>
                 <p className="text-[11px] text-slate-600">Preview updates instantaneously on the right.</p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={applySavedFirm}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-900 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  Use Firm Profile
-                </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {isLoggedIn ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => applySavedFirm(false)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-900 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50"
+                      title="Fill firm & signatory fields from your signup profile"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                      Use Firm Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applySavedFirm(true)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+                      title="Also fill Client / Entity fields from your signup profile"
+                    >
+                      + Client Details
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-900 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50"
+                  >
+                    Log in for Firm Profile
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setValues(buildDefaults())}

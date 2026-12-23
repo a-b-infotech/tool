@@ -152,15 +152,17 @@ export const Layout: React.FC<LayoutProps> = ({
                 <span className="hidden xl:inline">Search</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setProfileModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                title="Configure your Firm & Signatory Profile for auto-fill"
-              >
-                <Building2 className="h-3.5 w-3.5 text-indigo-900" />
-                <span className="hidden sm:inline">Firm Profile</span>
-              </button>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  title="Configure your Firm & Signatory Profile for auto-fill"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-indigo-900" />
+                  <span className="hidden sm:inline">Firm Profile</span>
+                </button>
+              )}
 
               {user ? (
                 <div className="hidden items-center gap-1.5 sm:flex">

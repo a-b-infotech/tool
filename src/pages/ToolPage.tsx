@@ -8,9 +8,10 @@ import { PdfToolWorkspace } from '../components/PdfToolWorkspace';
 
 interface ToolPageProps {
   firmProfile: FirmProfile;
+  isLoggedIn: boolean;
 }
 
-export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile }) => {
+export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) => {
   const params = useParams();
   const splat = (params['*'] || '').replace(/^\/+|\/+$/g, '');
 
@@ -29,6 +30,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile }) => {
         kit={toolMatch.kit}
         tool={toolMatch.tool}
         firmProfile={firmProfile}
+        isLoggedIn={isLoggedIn}
       />
     );
   }

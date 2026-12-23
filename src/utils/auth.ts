@@ -8,6 +8,7 @@ export interface UserAccount {
   email: string;
   phone: string;
   firmName: string;
+  frn?: string;
   membershipOrRegNo: string;
   city?: string;
   address?: string;
@@ -55,7 +56,6 @@ async function sha256Hex(text: string): Promise<string> {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Fallback deterministic hash if Web Crypto unavailable on non-HTTPS localhost IP
   let hash = 2166136261;
   for (let i = 0; i < data.length; i++) {
     hash ^= data[i];
@@ -67,7 +67,6 @@ async function sha256Hex(text: string): Promise<string> {
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
   if (!endpoint) throw new Error('Google Sheet Web App URL is not configured.');
-  // Use text/plain to avoid CORS preflight OPTIONS on Google Apps Script Web Apps
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -111,6 +110,7 @@ function syncSessionAndFirm(user: UserAccount) {
   saveFirmProfile({
     ...cur,
     firmName: user.firmName || cur.firmName,
+    frn: user.frn ?? cur.frn,
     memberName: user.fullName || cur.memberName,
     email: user.email || cur.email,
     phone: user.phone || cur.phone,
@@ -127,7 +127,11 @@ export async function registerUser(input: {
   password: string;
   phone: string;
   firmName: string;
+  frn: string;
   membershipOrRegNo: string;
+  designation: string;
+  city: string;
+  address: string;
 }): Promise<{ user: UserAccount; mode: 'google-sheet' | 'local' }> {
   const email = input.email.trim().toLowerCase();
   if (!input.fullName.trim()) throw new Error('Please enter your full name.');
@@ -135,26 +139,29 @@ export async function registerUser(input: {
   if (input.password.length < 6) throw new Error('Password must be at least 6 characters.');
 
   const passwordHash = await sha256Hex(input.password);
-  const currentFirm = loadFirmProfile();
+
+  const payload = {
+    fullName: input.fullName.trim(),
+    email,
+    phone: input.phone.trim(),
+    firmName: input.firmName.trim() || input.fullName.trim(),
+    frn: input.frn.trim(),
+    membershipOrRegNo: input.membershipOrRegNo.trim(),
+    city: input.city.trim(),
+    address: input.address.trim(),
+    designation: input.designation.trim() || 'Proprietor / Partner',
+  };
 
   if (isCloudSheetConfigured()) {
     const resp = await callSheetApi<{ user: UserAccount }>({
       action: 'signup',
-      fullName: input.fullName.trim(),
-      email,
+      ...payload,
       passwordHash,
-      phone: input.phone.trim(),
-      firmName: input.firmName.trim() || input.fullName.trim(),
-      membershipOrRegNo: input.membershipOrRegNo.trim(),
-      city: currentFirm.city,
-      address: currentFirm.address,
-      designation: currentFirm.designation,
     });
     syncSessionAndFirm(resp.user);
     return { user: resp.user, mode: 'google-sheet' };
   }
 
-  // Local browser fallback
   const users = readLocalUsers();
   if (users.some((u) => u.email.toLowerCase() === email)) {
     throw new Error('An account with this email already exists on this browser. Please log in.');
@@ -162,14 +169,7 @@ export async function registerUser(input: {
 
   const created: StoredUser = {
     id: `usr_${Date.now()}`,
-    fullName: input.fullName.trim(),
-    email,
-    phone: input.phone.trim(),
-    firmName: input.firmName.trim() || input.fullName.trim(),
-    membershipOrRegNo: input.membershipOrRegNo.trim(),
-    city: currentFirm.city,
-    address: currentFirm.address,
-    designation: currentFirm.designation,
+    ...payload,
     passwordHash,
     createdAt: new Date().toISOString(),
   };
@@ -218,6 +218,7 @@ export async function syncFirmProfileToSheet(
       action: 'updateProfile',
       email: user.email,
       firmName: profile.firmName,
+      frn: profile.frn,
       memberName: profile.memberName,
       membershipNo: profile.membershipNo,
       designation: profile.designation,
@@ -238,7 +239,8 @@ export function loginDemoAccount(): UserAccount {
     email: 'abinfodsc@gmail.com',
     phone: '+91 70167 97720',
     firmName: 'A B Infotech',
-    membershipOrRegNo: '24AABFA0000A1Z5',
+    frn: '24AABFA0000A1Z5',
+    membershipOrRegNo: 'DSC-REG-001',
     city: 'Junagadh',
     address: BRAND.address,
     designation: 'Proprietor / Authorised Signatory',
@@ -273,6 +275,7 @@ export function exportAccountBackupCsv(user: UserAccount | null, firm: FirmProfi
     'Email',
     'Phone',
     'FirmName',
+    'FRN',
     'RegNo',
     'Designation',
     'City',
@@ -289,6 +292,7 @@ export function exportAccountBackupCsv(user: UserAccount | null, firm: FirmProfi
         u.email,
         u.phone,
         u.firmName,
+        u.frn || firm.frn,
         u.membershipOrRegNo,
         u.designation || firm.designation,
         u.city || firm.city,
@@ -303,6 +307,7 @@ export function exportAccountBackupCsv(user: UserAccount | null, firm: FirmProfi
       user?.email || firm.email,
       user?.phone || firm.phone,
       user?.firmName || firm.firmName,
+      user?.frn || firm.frn,
       user?.membershipOrRegNo || firm.membershipNo,
       firm.designation,
       firm.city,
