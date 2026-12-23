@@ -1,24 +1,34 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowRight,
   Building2,
+  Clock,
   Eye,
   EyeOff,
   Lock,
   LogIn,
   LogOut,
   Mail,
+  Shield,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { BRAND } from '../data/brand';
 import { KITS } from '../data/catalog';
-import { loginUser, registerUser, userToFirmProfile, type UserAccount } from '../utils/auth';
+import {
+  isAdminUser,
+  loginUser,
+  registerUser,
+  userToFirmProfile,
+  type ActiveSession,
+  type UserAccount,
+} from '../utils/auth';
 import type { FirmProfile } from '../types/tools';
 
 interface AuthProps {
-  onAuthSuccess: (user: UserAccount, firm: FirmProfile) => void;
+  onAuthSuccess: (session: ActiveSession, firm: FirmProfile) => void;
 }
 
 export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
@@ -29,16 +39,23 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectTarget = searchParams.get('redirect') || '/free-tools';
+  const redirectTarget = searchParams.get('redirect');
+  const sessionExpired = searchParams.get('reason') === 'expired';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const user = await loginUser(email, password);
-      onAuthSuccess(user, userToFirmProfile(user));
-      navigate(redirectTarget);
+      const session = await loginUser(email, password);
+      onAuthSuccess(session, userToFirmProfile(session.user));
+      if (redirectTarget) {
+        navigate(redirectTarget);
+      } else if (isAdminUser(session.user)) {
+        navigate('/admin');
+      } else {
+        navigate('/free-tools');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed.');
     } finally {
@@ -51,16 +68,22 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="text-center">
           <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-            {BRAND.name} · Member Portal
+            {BRAND.name} · Member &amp; Admin Portal
           </span>
           <h1 className="mt-3 font-display text-2xl font-semibold text-slate-900">
             Log in to your account
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Access all 189 document formats, certificates &amp; PDF tools with your saved Firm
-            Profile.
+            Use your registered email &amp; password to access all 189 tools and Firm Profile.
           </p>
         </div>
+
+        {sessionExpired && (
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Your 1-hour session timed out automatically. Please log in again.</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -116,7 +139,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
           >
             <LogIn className="h-4 w-4" />
-            {busy ? 'Logging in...' : 'Log in'}
+            {busy ? 'Verifying...' : 'Log in'}
           </button>
         </form>
 
@@ -124,7 +147,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
           Don’t have an account?{' '}
           <Link
             to={
-              searchParams.get('redirect')
+              redirectTarget
                 ? `/signup?redirect=${encodeURIComponent(redirectTarget)}`
                 : '/signup'
             }
@@ -136,7 +159,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 
         <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          Encrypted member authentication
+          1-hour automatic session timeout · No local account storage
         </div>
       </div>
     </div>
@@ -175,7 +198,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
     }
     setBusy(true);
     try {
-      const user = await registerUser({
+      const session = await registerUser({
         fullName,
         designation,
         email,
@@ -187,7 +210,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
         city,
         address,
       });
-      onAuthSuccess(user, userToFirmProfile(user));
+      onAuthSuccess(session, userToFirmProfile(session.user));
       navigate(redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign up failed.');
@@ -424,6 +447,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 interface AccountPageProps {
   user: UserAccount | null;
   firmProfile: FirmProfile;
+  remainingMinutes: number;
   onOpenFirmProfile: () => void;
   onLogout: () => void;
 }
@@ -431,6 +455,7 @@ interface AccountPageProps {
 export const AccountPage: React.FC<AccountPageProps> = ({
   user,
   firmProfile,
+  remainingMinutes,
   onOpenFirmProfile,
   onLogout,
 }) => {
@@ -466,9 +491,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-            Active Member
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+              {isAdminUser(user) ? 'Administrator' : 'Active Member'}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+              <Clock className="h-3 w-3" />
+              Session timeout in {remainingMinutes} min
+            </span>
+          </div>
           <h1 className="mt-2 font-display text-2xl font-semibold text-slate-900">
             Welcome, {user.fullName}
           </h1>
@@ -477,6 +508,15 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isAdminUser(user) && (
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
+            >
+              <Shield className="h-4 w-4" />
+              Admin Panel
+            </Link>
+          )}
           <button
             type="button"
             onClick={onOpenFirmProfile}
@@ -489,7 +529,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             type="button"
             onClick={() => {
               onLogout();
-              navigate('/free-tools');
+              navigate('/login');
             }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >

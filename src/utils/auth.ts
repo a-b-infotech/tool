@@ -14,9 +14,29 @@ export interface UserAccount {
   address?: string;
   designation?: string;
   createdAt: string;
+  lastLoginAt?: string;
+  role: 'admin' | 'user';
 }
 
-const SESSION_KEY = 'ab_infotech_session_v3';
+export interface ActiveSession {
+  user: UserAccount;
+  sessionToken: string;
+  expiresAt: number;
+}
+
+export const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 hour automatic logout
+
+// Strictly in-memory session (NO localStorage / NO sessionStorage user data)
+let memorySession: ActiveSession | null = null;
+
+export function clearLegacyBrowserStorage(): void {
+  try {
+    localStorage.clear();
+    sessionStorage.clear();
+  } catch {
+    // ignore
+  }
+}
 
 export function getSheetEndpoint(): string {
   return BRAND.gsheetWebAppUrl || '';
@@ -24,6 +44,12 @@ export function getSheetEndpoint(): string {
 
 export function isCloudSheetConfigured(): boolean {
   return Boolean(getSheetEndpoint());
+}
+
+export function isAdminUser(user: UserAccount | null): boolean {
+  return Boolean(
+    user && user.role === 'admin' && user.email.toLowerCase() === 'abinfodsc@gmail.com'
+  );
 }
 
 export function userToFirmProfile(user: UserAccount | null): FirmProfile {
@@ -60,9 +86,7 @@ async function sha256Hex(text: string): Promise<string> {
 async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
   const endpoint = getSheetEndpoint();
   if (!endpoint) {
-    throw new Error(
-      'Database service is not configured yet. Please deploy Code.gs on abinfotooldata and set its /exec URL.'
-    );
+    throw new Error('Google Sheet backend is not configured.');
   }
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -74,34 +98,39 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
     throw new Error(`Authentication server error (HTTP ${res.status}).`);
   }
   const text = await res.text();
-  let json: { ok: boolean; error?: string } & T;
+  let json: { ok: boolean; error?: string; code?: string } & T;
   try {
-    json = JSON.parse(text) as { ok: boolean; error?: string } & T;
+    json = JSON.parse(text) as { ok: boolean; error?: string; code?: string } & T;
   } catch {
-    throw new Error('Unexpected response from database endpoint.');
+    throw new Error('Unexpected response from Google Sheet endpoint.');
   }
   if (!json.ok) {
-    throw new Error(json.error || 'Authentication request failed.');
+    const err = new Error(json.error || 'Authentication request failed.') as Error & {
+      code?: string;
+    };
+    err.code = json.code;
+    throw err;
   }
   return json;
 }
 
-export function getCurrentUser(): UserAccount | null {
-  try {
-    // Store only current session in sessionStorage; source of truth is always Google Sheet
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as UserAccount) : null;
-  } catch {
+export function getActiveSession(): ActiveSession | null {
+  if (!memorySession) return null;
+  if (Date.now() >= memorySession.expiresAt) {
+    memorySession = null;
     return null;
   }
+  return memorySession;
 }
 
-function saveSessionUser(user: UserAccount) {
-  try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  } catch {
-    // ignore
-  }
+export function getCurrentUser(): UserAccount | null {
+  return getActiveSession()?.user || null;
+}
+
+export function getSessionRemainingMs(): number {
+  const s = getActiveSession();
+  if (!s) return 0;
+  return Math.max(0, s.expiresAt - Date.now());
 }
 
 export async function registerUser(input: {
@@ -115,7 +144,7 @@ export async function registerUser(input: {
   designation: string;
   city: string;
   address: string;
-}): Promise<UserAccount> {
+}): Promise<ActiveSession> {
   const email = input.email.trim().toLowerCase();
   if (!input.fullName.trim()) throw new Error('Please enter your full name.');
   if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
@@ -123,7 +152,11 @@ export async function registerUser(input: {
 
   const passwordHash = await sha256Hex(input.password);
 
-  const resp = await callSheetApi<{ user: UserAccount }>({
+  const resp = await callSheetApi<{
+    user: UserAccount;
+    sessionToken?: string;
+    expiresAt?: number;
+  }>({
     action: 'signup',
     fullName: input.fullName.trim(),
     email,
@@ -137,42 +170,62 @@ export async function registerUser(input: {
     passwordHash,
   });
 
-  saveSessionUser(resp.user);
-  return resp.user;
+  const session: ActiveSession = {
+    user: resp.user,
+    sessionToken: resp.sessionToken || `mem_${Date.now()}`,
+    expiresAt: resp.expiresAt || Date.now() + SESSION_DURATION_MS,
+  };
+  memorySession = session;
+  return session;
 }
 
-export async function loginUser(emailRaw: string, password: string): Promise<UserAccount> {
+export async function loginUser(emailRaw: string, password: string): Promise<ActiveSession> {
   const email = emailRaw.trim().toLowerCase();
   if (!email || !password) throw new Error('Please enter both email and password.');
   const passwordHash = await sha256Hex(password);
 
-  const resp = await callSheetApi<{ user: UserAccount }>({
+  const resp = await callSheetApi<{
+    user: UserAccount;
+    sessionToken?: string;
+    expiresAt?: number;
+  }>({
     action: 'login',
     email,
     passwordHash,
   });
 
-  saveSessionUser(resp.user);
-  return resp.user;
+  const session: ActiveSession = {
+    user: resp.user,
+    sessionToken: resp.sessionToken || `mem_${Date.now()}`,
+    expiresAt: resp.expiresAt || Date.now() + SESSION_DURATION_MS,
+  };
+  memorySession = session;
+  return session;
 }
 
-export async function refreshUserFromSheet(email: string): Promise<UserAccount> {
-  const resp = await callSheetApi<{ user: UserAccount }>({
+export async function refreshUserFromSheet(): Promise<ActiveSession> {
+  const cur = getActiveSession();
+  if (!cur) throw new Error('Session expired.');
+  const resp = await callSheetApi<{ user: UserAccount; expiresAt?: number }>({
     action: 'getProfile',
-    email: email.trim().toLowerCase(),
+    email: cur.user.email,
+    sessionToken: cur.sessionToken,
   });
-  saveSessionUser(resp.user);
-  return resp.user;
+  memorySession = {
+    user: resp.user,
+    sessionToken: cur.sessionToken,
+    expiresAt: resp.expiresAt || cur.expiresAt,
+  };
+  return memorySession;
 }
 
-export async function syncFirmProfileToSheet(
-  user: UserAccount | null,
-  profile: FirmProfile
-): Promise<UserAccount | null> {
-  if (!user) return null;
+export async function syncFirmProfileToSheet(profile: FirmProfile): Promise<UserAccount | null> {
+  const cur = getActiveSession();
+  if (!cur) return null;
   const resp = await callSheetApi<{ user: UserAccount }>({
     action: 'updateProfile',
-    email: user.email,
+    email: cur.user.email,
+    sessionToken: cur.sessionToken,
     firmName: profile.firmName,
     frn: profile.frn,
     memberName: profile.memberName,
@@ -182,22 +235,85 @@ export async function syncFirmProfileToSheet(
     city: profile.city,
     phone: profile.phone,
   });
-  saveSessionUser(resp.user);
+  memorySession = { ...cur, user: resp.user };
   return resp.user;
 }
 
-export function logoutUser(): void {
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-    // Clean up any legacy local storage keys
-    localStorage.removeItem('ab_infotech_users_v1');
-    localStorage.removeItem('ab_infotech_users_v2');
-    localStorage.removeItem('ab_infotech_session_v1');
-    localStorage.removeItem('ab_infotech_session_v2');
-    localStorage.removeItem('ab_infotech_tools_firm_profile_v1');
-    localStorage.removeItem('ab_infotech_tools_firm_profile_v2');
-    localStorage.removeItem('ab_infotech_gsheet_url_v1');
-  } catch {
-    // ignore
+export async function logoutUser(): Promise<void> {
+  const token = memorySession?.sessionToken;
+  memorySession = null;
+  clearLegacyBrowserStorage();
+  if (token && isCloudSheetConfigured()) {
+    try {
+      await callSheetApi({ action: 'logout', sessionToken: token });
+    } catch {
+      // ignore network failure on logout
+    }
   }
+}
+
+// ==================== ADMIN API ====================
+export async function adminListUsers(): Promise<UserAccount[]> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ users: UserAccount[] }>({
+    action: 'adminListUsers',
+    sessionToken: cur.sessionToken,
+  });
+  return resp.users;
+}
+
+export async function adminInsertUser(input: {
+  fullName: string;
+  email: string;
+  password: string;
+  phone: string;
+  firmName: string;
+  frn: string;
+  membershipOrRegNo: string;
+  city: string;
+  address: string;
+  designation: string;
+}): Promise<UserAccount> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'adminInsertUser',
+    sessionToken: cur.sessionToken,
+    ...input,
+  });
+  return resp.user;
+}
+
+export async function adminUpdateUser(input: {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  firmName: string;
+  frn: string;
+  membershipOrRegNo: string;
+  city: string;
+  address: string;
+  designation: string;
+  newPassword?: string;
+}): Promise<UserAccount> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ user: UserAccount }>({
+    action: 'adminUpdateUser',
+    sessionToken: cur.sessionToken,
+    ...input,
+  });
+  return resp.user;
+}
+
+export async function adminDeleteUser(id: string): Promise<void> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  await callSheetApi({
+    action: 'adminDeleteUser',
+    sessionToken: cur.sessionToken,
+    id,
+  });
 }
