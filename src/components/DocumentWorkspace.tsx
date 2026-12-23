@@ -1,0 +1,382 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
+  FileText,
+  Printer,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
+import { resolveToolEngine } from '../data/documentEngine';
+import type { FirmProfile, KitDefinition, ToolItem } from '../types/tools';
+import {
+  documentToPlainText,
+  exportToDocx,
+  exportToPdf,
+  slugToFilename,
+} from '../utils/documentExport';
+import { DocumentPreview } from './DocumentPreview';
+
+interface DocumentWorkspaceProps {
+  kit: KitDefinition;
+  tool: ToolItem;
+  firmProfile: FirmProfile;
+}
+
+export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
+  kit,
+  tool,
+  firmProfile,
+}) => {
+  const engine = useMemo(() => resolveToolEngine(tool, firmProfile), [tool, firmProfile]);
+
+  const buildDefaults = () => {
+    const map: Record<string, string> = {};
+    for (const f of engine.fields) map[f.key] = f.defaultValue;
+    return map;
+  };
+
+  const [values, setValues] = useState<Record<string, string>>(buildDefaults);
+  const [copied, setCopied] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  useEffect(() => {
+    setValues(buildDefaults());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.slug]);
+
+  const applySavedFirm = () => {
+    setValues((prev) => ({
+      ...prev,
+      ...(prev.firmName !== undefined ? { firmName: firmProfile.firmName } : {}),
+      ...(prev.frn !== undefined ? { frn: firmProfile.frn } : {}),
+      ...(prev.memberName !== undefined ? { memberName: firmProfile.memberName } : {}),
+      ...(prev.membershipNo !== undefined ? { membershipNo: firmProfile.membershipNo } : {}),
+      ...(prev.designation !== undefined ? { designation: firmProfile.designation } : {}),
+      ...(prev.firmAddress !== undefined ? { firmAddress: firmProfile.address } : {}),
+      ...(prev.firmEmail !== undefined ? { firmEmail: firmProfile.email } : {}),
+      ...(prev.place !== undefined ? { place: firmProfile.city } : {}),
+    }));
+  };
+
+  const generatedDoc = useMemo(() => engine.render(values), [engine, values]);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(documentToPlainText(generatedDoc));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadWord = async () => {
+    setExportingWord(true);
+    try {
+      await exportToDocx(generatedDoc, slugToFilename(tool.name, 'docx'));
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
+  const handleDownloadPdf = () => {
+    exportToPdf(generatedDoc, slugToFilename(tool.name, 'pdf'));
+  };
+
+  const clientFields = engine.fields.filter((f) => f.section === 'client');
+  const specificFields = engine.fields.filter((f) => f.section === 'specific' || !f.section);
+  const firmFields = engine.fields.filter((f) => f.section === 'firm');
+
+  const renderFieldGroup = (title: string, list: typeof engine.fields) => {
+    if (!list.length) return null;
+    return (
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900">{title}</h3>
+        <div className="space-y-3">
+          {list.map((f) => (
+            <div key={f.key}>
+              <label className="block text-xs font-semibold text-slate-700">{f.label}</label>
+              {f.type === 'textarea' ? (
+                <textarea
+                  rows={3}
+                  value={values[f.key] ?? ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                />
+              ) : f.type === 'select' && f.options ? (
+                <select
+                  value={values[f.key] ?? ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                >
+                  {f.options.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={values[f.key] ?? ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                />
+              )}
+              {f.help && <p className="mt-1 text-[11px] text-slate-500">{f.help}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {/* Hero Banner */}
+      <div className="no-print border-b border-slate-200 bg-gradient-to-b from-indigo-50 to-slate-50">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500">
+            <Link to="/" className="hover:text-indigo-800">
+              Home
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <Link to="/free-tools" className="hover:text-indigo-800">
+              Free tools
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <Link to={kit.href} className="hover:text-indigo-800">
+              {kit.name}
+            </Link>
+          </nav>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-900">
+              {tool.category}
+            </span>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              Free for CAs
+            </span>
+            {tool.filingInfo && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                {tool.filingInfo}
+              </span>
+            )}
+          </div>
+
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            {tool.name}
+          </h1>
+          <p className="mt-2 max-w-3xl text-base text-slate-600">{tool.summary}</p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-700">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-4 w-4 text-emerald-600" />
+              PDF and editable Word (.docx)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-4 w-4 text-emerald-600" />
+              Live preview as you type
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-4 w-4 text-emerald-600" />
+              Your client’s data is not stored
+            </span>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-3 text-xs font-medium text-indigo-900">
+            {[
+              ['workspace', 'Generator'],
+              ['why', 'Why'],
+              ['when', 'When to use'],
+              ['need', 'What you need'],
+              ['how', 'How to prepare'],
+              ['law', 'Law & references'],
+              ['faqs', 'FAQs'],
+            ].map(([secId, label]) => (
+              <button
+                key={secId}
+                type="button"
+                onClick={() =>
+                  document.getElementById(secId)?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="hover:underline"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Split Workspace */}
+      <section id="workspace" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="grid gap-8 lg:grid-cols-12">
+          {/* Left Form Column */}
+          <div className="no-print space-y-4 lg:col-span-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3">
+              <div>
+                <p className="text-xs font-semibold text-indigo-950">Fill details below</p>
+                <p className="text-[11px] text-slate-600">Preview updates instantaneously on the right.</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={applySavedFirm}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-900 shadow-sm ring-1 ring-indigo-200 hover:bg-indigo-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                  Use Firm Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setValues(buildDefaults())}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+                  title="Reset to sample data"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {renderFieldGroup('Client / Entity Details', clientFields)}
+            {renderFieldGroup('Document Particulars', specificFields)}
+            {renderFieldGroup('Firm / Signatory & Execution', firmFields)}
+          </div>
+
+          {/* Right Live Preview Column */}
+          <div className="lg:col-span-7">
+            <div className="no-print sticky top-20 z-20 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <FileText className="h-4 w-4 text-indigo-900" />
+                Live Output Preview
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? 'Copied' : 'Copy text'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Print
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadWord}
+                  disabled={exportingWord}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {exportingWord ? 'Building...' : 'Download Word (.docx)'}
+                </button>
+              </div>
+            </div>
+
+            <DocumentPreview doc={generatedDoc} />
+          </div>
+        </div>
+      </section>
+
+      {/* Explanatory Guide & Legal Context */}
+      <section className="no-print border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
+          <div id="why">
+            <h2 className="font-display text-xl font-semibold text-slate-900">
+              Why {tool.name} is needed
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{engine.guide.why}</p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div id="when" className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+              <h3 className="font-display text-base font-semibold text-slate-900">When to use it</h3>
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-slate-600">
+                {engine.guide.when.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div id="need" className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+              <h3 className="font-display text-base font-semibold text-slate-900">
+                What you need to fill it in
+              </h3>
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-slate-600">
+                {engine.guide.whatYouNeed.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div id="how">
+            <h3 className="font-display text-lg font-semibold text-slate-900">How to prepare</h3>
+            <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+              {engine.guide.howToPrepare.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div id="law" className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
+            <h3 className="font-display text-base font-semibold text-amber-950">
+              Law &amp; Statutory References
+            </h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
+              {engine.guide.lawReferences.map((ref, i) => (
+                <li key={i}>{ref}</li>
+              ))}
+            </ul>
+          </div>
+
+          {engine.guide.faqs.length > 0 && (
+            <div id="faqs">
+              <h3 className="font-display text-lg font-semibold text-slate-900">
+                Frequently Asked Questions
+              </h3>
+              <div className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200">
+                {engine.guide.faqs.map((faq, idx) => (
+                  <div key={idx} className="p-4">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                      className="flex w-full items-center justify-between text-left text-sm font-semibold text-slate-900"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-slate-500 transition ${
+                          openFaq === idx ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {openFaq === idx && (
+                      <p className="mt-2 text-sm text-slate-600">{faq.a}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};
