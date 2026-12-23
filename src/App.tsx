@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
@@ -10,7 +10,7 @@ import { AboutPage, DisclaimerPage, PrivacyPage, WhatsNewPage } from './pages/In
 import {
   clearLegacyBrowserStorage,
   getActiveSession,
-  getSessionRemainingMs,
+  INACTIVITY_TIMEOUT_MS,
   logoutUser,
   syncFirmProfileToSheet,
   userToFirmProfile,
@@ -40,42 +40,69 @@ const AppShell: React.FC = () => {
   });
   const [firmProfile, setFirmProfile] = useState<FirmProfile>(() => userToFirmProfile(null));
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [remainingMinutes, setRemainingMinutes] = useState(60);
+  const [remainingSeconds, setRemainingSeconds] = useState(30);
+  const lastActivityRef = useRef<number>(Date.now());
   const navigate = useNavigate();
 
-  const handleLogout = useCallback((expired = false) => {
-    void logoutUser();
-    setSession(null);
-    setFirmProfile(userToFirmProfile(null));
-    setProfileModalOpen(false);
-    if (expired) {
-      navigate('/login?reason=expired');
-    }
-  }, [navigate]);
+  const handleLogout = useCallback(
+    (inactive = false) => {
+      void logoutUser();
+      setSession(null);
+      setFirmProfile(userToFirmProfile(null));
+      setProfileModalOpen(false);
+      if (inactive) {
+        navigate('/login?reason=inactive');
+      }
+    },
+    [navigate]
+  );
 
-  // Enforce 1-hour automatic session timeout
+  // Stay logged in while active; auto-logout after 30 seconds of inactivity
   useEffect(() => {
     if (!session) {
-      setRemainingMinutes(0);
+      setRemainingSeconds(0);
       return;
     }
-    const check = () => {
-      const ms = getSessionRemainingMs();
-      if (ms <= 0) {
+
+    lastActivityRef.current = Date.now();
+    setRemainingSeconds(Math.ceil(INACTIVITY_TIMEOUT_MS / 1000));
+
+    const recordActivity = () => {
+      lastActivityRef.current = Date.now();
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'scroll',
+      'touchstart',
+      'pointerdown',
+      'input',
+    ];
+    events.forEach((evt) => window.addEventListener(evt, recordActivity, { passive: true }));
+
+    const timer = window.setInterval(() => {
+      const elapsed = Date.now() - lastActivityRef.current;
+      const leftMs = INACTIVITY_TIMEOUT_MS - elapsed;
+      if (leftMs <= 0) {
         handleLogout(true);
       } else {
-        setRemainingMinutes(Math.max(1, Math.ceil(ms / 60000)));
+        setRemainingSeconds(Math.ceil(leftMs / 1000));
       }
+    }, 1000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, recordActivity));
+      window.clearInterval(timer);
     };
-    check();
-    const timer = window.setInterval(check, 15000);
-    return () => window.clearInterval(timer);
   }, [session, handleLogout]);
 
   const handleAuthSuccess = (nextSession: ActiveSession, nextFirm: FirmProfile) => {
+    lastActivityRef.current = Date.now();
     setSession(nextSession);
     setFirmProfile(nextFirm);
-    setRemainingMinutes(60);
+    setRemainingSeconds(Math.ceil(INACTIVITY_TIMEOUT_MS / 1000));
   };
 
   const handleUpdateFirmProfile = (nextFirm: FirmProfile) => {
@@ -100,7 +127,7 @@ const AppShell: React.FC = () => {
       firmProfile={firmProfile}
       onUpdateFirmProfile={handleUpdateFirmProfile}
       user={user}
-      remainingMinutes={remainingMinutes}
+      remainingSeconds={remainingSeconds}
       onLogout={() => handleLogout(false)}
       profileModalOpen={profileModalOpen}
       setProfileModalOpen={setProfileModalOpen}
@@ -120,7 +147,7 @@ const AppShell: React.FC = () => {
             <AccountPage
               user={user}
               firmProfile={firmProfile}
-              remainingMinutes={remainingMinutes}
+              remainingSeconds={remainingSeconds}
               onOpenFirmProfile={() => setProfileModalOpen(true)}
               onLogout={() => handleLogout(false)}
             />

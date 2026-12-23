@@ -40,7 +40,8 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = searchParams.get('redirect');
-  const sessionExpired = searchParams.get('reason') === 'expired';
+  const sessionInactive =
+    searchParams.get('reason') === 'inactive' || searchParams.get('reason') === 'expired';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,10 +79,10 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
           </p>
         </div>
 
-        {sessionExpired && (
+        {sessionInactive && (
           <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Your 1-hour session timed out automatically. Please log in again.</span>
+            <span>You were logged out due to 30 seconds of inactivity. Please log in again.</span>
           </div>
         )}
 
@@ -159,7 +160,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 
         <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          1-hour automatic session timeout · No local account storage
+          Auto-logout after 30s of inactivity · No local account storage
         </div>
       </div>
     </div>
@@ -447,7 +448,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
 interface AccountPageProps {
   user: UserAccount | null;
   firmProfile: FirmProfile;
-  remainingMinutes: number;
+  remainingSeconds: number;
   onOpenFirmProfile: () => void;
   onLogout: () => void;
 }
@@ -455,7 +456,7 @@ interface AccountPageProps {
 export const AccountPage: React.FC<AccountPageProps> = ({
   user,
   firmProfile,
-  remainingMinutes,
+  remainingSeconds,
   onOpenFirmProfile,
   onLogout,
 }) => {
@@ -497,7 +498,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
               <Clock className="h-3 w-3" />
-              Session timeout in {remainingMinutes} min
+              Auto-logout in {remainingSeconds}s if inactive
             </span>
           </div>
           <h1 className="mt-2 font-display text-2xl font-semibold text-slate-900">

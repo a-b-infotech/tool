@@ -21,10 +21,9 @@ export interface UserAccount {
 export interface ActiveSession {
   user: UserAccount;
   sessionToken: string;
-  expiresAt: number;
 }
 
-export const SESSION_DURATION_MS = 60 * 60 * 1000; // 1 hour automatic logout
+export const INACTIVITY_TIMEOUT_MS = 30 * 1000; // 30 seconds of inactivity triggers logout
 
 // Strictly in-memory session (NO localStorage / NO sessionStorage user data)
 let memorySession: ActiveSession | null = null;
@@ -115,22 +114,11 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
 }
 
 export function getActiveSession(): ActiveSession | null {
-  if (!memorySession) return null;
-  if (Date.now() >= memorySession.expiresAt) {
-    memorySession = null;
-    return null;
-  }
   return memorySession;
 }
 
 export function getCurrentUser(): UserAccount | null {
-  return getActiveSession()?.user || null;
-}
-
-export function getSessionRemainingMs(): number {
-  const s = getActiveSession();
-  if (!s) return 0;
-  return Math.max(0, s.expiresAt - Date.now());
+  return memorySession?.user || null;
 }
 
 export async function registerUser(input: {
@@ -155,7 +143,6 @@ export async function registerUser(input: {
   const resp = await callSheetApi<{
     user: UserAccount;
     sessionToken?: string;
-    expiresAt?: number;
   }>({
     action: 'signup',
     fullName: input.fullName.trim(),
@@ -173,7 +160,6 @@ export async function registerUser(input: {
   const session: ActiveSession = {
     user: resp.user,
     sessionToken: resp.sessionToken || `mem_${Date.now()}`,
-    expiresAt: resp.expiresAt || Date.now() + SESSION_DURATION_MS,
   };
   memorySession = session;
   return session;
@@ -187,7 +173,6 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
   const resp = await callSheetApi<{
     user: UserAccount;
     sessionToken?: string;
-    expiresAt?: number;
   }>({
     action: 'login',
     email,
@@ -197,7 +182,6 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
   const session: ActiveSession = {
     user: resp.user,
     sessionToken: resp.sessionToken || `mem_${Date.now()}`,
-    expiresAt: resp.expiresAt || Date.now() + SESSION_DURATION_MS,
   };
   memorySession = session;
   return session;
@@ -206,7 +190,7 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
 export async function refreshUserFromSheet(): Promise<ActiveSession> {
   const cur = getActiveSession();
   if (!cur) throw new Error('Session expired.');
-  const resp = await callSheetApi<{ user: UserAccount; expiresAt?: number }>({
+  const resp = await callSheetApi<{ user: UserAccount }>({
     action: 'getProfile',
     email: cur.user.email,
     sessionToken: cur.sessionToken,
@@ -214,7 +198,6 @@ export async function refreshUserFromSheet(): Promise<ActiveSession> {
   memorySession = {
     user: resp.user,
     sessionToken: cur.sessionToken,
-    expiresAt: resp.expiresAt || cur.expiresAt,
   };
   return memorySession;
 }
