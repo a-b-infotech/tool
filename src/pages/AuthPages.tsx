@@ -179,6 +179,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [agreed, setAgreed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -253,10 +254,11 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Designation
+                Designation *
               </label>
               <input
                 type="text"
+                required
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="Proprietor / Partner / Director"
@@ -337,10 +339,11 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                City / Place
+                City / Place *
               </label>
               <input
                 type="text"
+                required
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="Junagadh"
@@ -349,10 +352,11 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Office Address
+                Office Address *
               </label>
               <input
                 type="text"
+                required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Shop / Office No., Building, Street, City – PIN"
@@ -366,22 +370,31 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Password *
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 characters"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-              />
+              <div className="relative mt-1">
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min. 6 characters"
+                  className="w-full rounded-xl border border-slate-300 py-2 pl-3 pr-10 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Confirm Password *
               </label>
               <input
-                type="password"
+                type={showPw ? 'text' : 'password'}
                 required
                 value={confirmPw}
                 onChange={(e) => setConfirmPw(e.target.value)}

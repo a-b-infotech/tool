@@ -16,6 +16,8 @@ export interface UserAccount {
   createdAt: string;
   lastLoginAt?: string;
   role: 'admin' | 'user';
+  salt?: string;
+  passwordHash?: string;
   password?: string;
 }
 
@@ -226,6 +228,7 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
     action: 'login',
     email,
     passwordHash,
+    password,
   });
 
   const token = resp.sessionToken || `mem_${Date.now()}`;
@@ -346,6 +349,8 @@ export async function adminUpdateUser(input: {
   role?: 'admin' | 'user';
   createdAt?: string;
   lastLoginAt?: string;
+  salt?: string;
+  passwordHash?: string;
   newPassword?: string;
 }): Promise<UserAccount> {
   const cur = getActiveSession();

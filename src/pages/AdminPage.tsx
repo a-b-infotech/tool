@@ -42,6 +42,8 @@ interface UserFormState {
   role: 'admin' | 'user';
   createdAt: string;
   lastLoginAt: string;
+  salt: string;
+  passwordHash: string;
   oldPassword: string;
   password: string;
 }
@@ -60,6 +62,8 @@ const EMPTY_FORM: UserFormState = {
   role: 'user',
   createdAt: '',
   lastLoginAt: '',
+  salt: '',
+  passwordHash: '',
   oldPassword: '',
   password: '',
 };
@@ -137,6 +141,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       role: row.role,
       createdAt: row.createdAt || '',
       lastLoginAt: row.lastLoginAt || '',
+      salt: row.salt || '',
+      passwordHash: row.passwordHash || '',
       oldPassword: row.password || '',
       password: row.password || '',
     });
@@ -194,6 +200,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           role: form.role,
           createdAt: form.createdAt,
           lastLoginAt: form.lastLoginAt,
+          salt: form.salt,
+          passwordHash: form.passwordHash,
           newPassword:
             trimmedPass && (trimmedPass !== form.oldPassword || !form.oldPassword)
               ? trimmedPass
@@ -246,6 +254,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       'City',
       'Address',
       'Designation',
+      'Salt',
+      'PasswordHash',
       'LastLoginAt',
       'Role',
       'Password',
@@ -264,6 +274,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         r.city || '',
         r.address || '',
         r.designation || '',
+        r.salt || '',
+        r.passwordHash || '',
         r.lastLoginAt || '',
         r.role,
         r.password || '',
@@ -635,6 +647,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                         type="text"
                         value={form.lastLoginAt}
                         onChange={(e) => setForm({ ...form, lastLoginAt: e.target.value })}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">Salt</label>
+                      <input
+                        type="text"
+                        value={form.salt}
+                        onChange={(e) => setForm({ ...form, salt: e.target.value })}
+                        placeholder="Returned after deploying latest Code.gs"
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        PasswordHash
+                      </label>
+                      <input
+                        type="text"
+                        value={form.passwordHash}
+                        onChange={(e) => setForm({ ...form, passwordHash: e.target.value })}
+                        placeholder="SHA-256 hash stored in Sheet"
                         className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
                       />
                     </div>
