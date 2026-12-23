@@ -169,6 +169,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
     setSaving(true);
     try {
       if (modalMode === 'insert') {
+        if (!form.password || form.password.length < 6) {
+          setModalError('Password must be at least 6 characters.');
+          setSaving(false);
+          return;
+        }
         await adminInsertUser({
           fullName: form.fullName,
           email: form.email,
@@ -184,8 +189,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           designation: form.designation,
         });
       } else if (modalMode === 'edit') {
-        const trimmedPass = form.password.trim();
-        if (trimmedPass && trimmedPass !== form.oldPassword && trimmedPass.length < 6) {
+        const rawPass = form.password;
+        if (rawPass && rawPass !== form.oldPassword && rawPass.length < 6) {
           setModalError('New password must be at least 6 characters (or leave blank to keep current).');
           setSaving(false);
           return;
@@ -207,8 +212,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           createdAt: form.createdAt,
           lastLoginAt: form.lastLoginAt,
           newPassword:
-            trimmedPass && (trimmedPass !== form.oldPassword || !form.oldPassword)
-              ? trimmedPass
+            rawPass && (rawPass !== form.oldPassword || !form.oldPassword)
+              ? rawPass
               : undefined,
         });
       }

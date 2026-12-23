@@ -116,7 +116,7 @@ export function userToFirmProfile(user: UserAccount | null): FirmProfile {
   };
 }
 
-const CLIENT_TRANSPORT_KEY = 'ABInfotech@2026#ClientWireKey!V1';
+const CLIENT_TRANSPORT_KEY = 'ABInfotech@2026Client';
 
 async function sha256Bytes(input: string): Promise<Uint8Array> {
   const encoded = new TextEncoder().encode(input);
@@ -216,7 +216,14 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
     throw new Error('Unexpected response from Google Sheet endpoint.');
   }
   if (!json.ok) {
-    const err = new Error(json.error || 'Authentication request failed.') as Error & {
+    const rawMsg = json.error || 'Authentication request failed.';
+    const isOldScriptMismatch =
+      (payload.action === 'login' && rawMsg === 'Email and password are required.' && Boolean(payload.encryptedPassword)) ||
+      (payload.action === 'signup' && rawMsg === 'Password is required.' && Boolean(payload.encryptedPassword));
+    const msg = isOldScriptMismatch
+      ? 'Google Apps Script needs New version deployment: copy google-apps-script/Code.gs into Extensions -> Apps Script and click Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.'
+      : rawMsg;
+    const err = new Error(msg) as Error & {
       code?: string;
     };
     err.code = json.code;

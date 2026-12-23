@@ -46,6 +46,10 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!email.trim() || !password) {
+      setError('Please enter both email and password.');
+      return;
+    }
     setBusy(true);
     try {
       const session = await loginUser(email, password);
@@ -192,6 +196,10 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
     if (password !== confirmPw) {
       setError('Passwords do not match.');
       return;
