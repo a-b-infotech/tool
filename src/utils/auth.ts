@@ -16,6 +16,7 @@ export interface UserAccount {
   createdAt: string;
   lastLoginAt?: string;
   role: 'admin' | 'user';
+  password?: string;
 }
 
 export interface ActiveSession {
@@ -200,6 +201,7 @@ export async function registerUser(input: {
     address: input.address.trim(),
     designation: input.designation.trim() || 'Proprietor / Partner',
     passwordHash,
+    password: input.password,
   });
 
   const token = resp.sessionToken || `mem_${Date.now()}`;
@@ -341,6 +343,9 @@ export async function adminUpdateUser(input: {
   city: string;
   address: string;
   designation: string;
+  role?: 'admin' | 'user';
+  createdAt?: string;
+  lastLoginAt?: string;
   newPassword?: string;
 }): Promise<UserAccount> {
   const cur = getActiveSession();

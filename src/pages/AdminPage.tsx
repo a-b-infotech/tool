@@ -39,6 +39,10 @@ interface UserFormState {
   city: string;
   address: string;
   designation: string;
+  role: 'admin' | 'user';
+  createdAt: string;
+  lastLoginAt: string;
+  oldPassword: string;
   password: string;
 }
 
@@ -53,6 +57,10 @@ const EMPTY_FORM: UserFormState = {
   city: '',
   address: '',
   designation: 'Proprietor / Partner',
+  role: 'user',
+  createdAt: '',
+  lastLoginAt: '',
+  oldPassword: '',
   password: '',
 };
 
@@ -126,7 +134,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       city: row.city || '',
       address: row.address || '',
       designation: row.designation || '',
-      password: '',
+      role: row.role,
+      createdAt: row.createdAt || '',
+      lastLoginAt: row.lastLoginAt || '',
+      oldPassword: row.password || '',
+      password: row.password || '',
     });
     setShowPassword(true);
     setModalError(null);
@@ -162,6 +174,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           designation: form.designation,
         });
       } else if (modalMode === 'edit') {
+        const trimmedPass = form.password.trim();
+        if (trimmedPass && trimmedPass !== form.oldPassword && trimmedPass.length < 6) {
+          setModalError('New password must be at least 6 characters (or leave blank to keep current).');
+          setSaving(false);
+          return;
+        }
         await adminUpdateUser({
           id: form.id,
           fullName: form.fullName,
@@ -173,7 +191,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           city: form.city,
           address: form.address,
           designation: form.designation,
-          newPassword: form.password || undefined,
+          role: form.role,
+          createdAt: form.createdAt,
+          lastLoginAt: form.lastLoginAt,
+          newPassword:
+            trimmedPass && (trimmedPass !== form.oldPassword || !form.oldPassword)
+              ? trimmedPass
+              : undefined,
         });
       }
       setModalMode(null);
@@ -224,6 +248,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
       'Designation',
       'LastLoginAt',
       'Role',
+      'Password',
     ];
     const csv = [
       headers,
@@ -241,6 +266,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         r.designation || '',
         r.lastLoginAt || '',
         r.role,
+        r.password || '',
       ]),
     ]
       .map((line) => line.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
@@ -400,6 +426,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     <td className="px-4 py-3 align-top">
                       <p className="font-medium text-slate-800">{row.email}</p>
                       <p className="text-slate-500">{row.phone || '—'}</p>
+                      {row.password && (
+                        <p className="mt-0.5 text-[11px] font-mono text-indigo-800">
+                          PW: {row.password}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 align-top">
                       <p className="font-medium text-slate-800">{row.firmName || '—'}</p>
@@ -466,6 +497,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
 
             <form onSubmit={handleSaveModal} className="space-y-4 p-6">
               <div className="grid gap-4 sm:grid-cols-2">
+                {modalMode === 'edit' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">Record ID</label>
+                      <input
+                        type="text"
+                        disabled
+                        value={form.id}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 font-mono text-xs text-slate-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">Account Role</label>
+                      <select
+                        disabled={form.email.toLowerCase() === 'abinfodsc@gmail.com'}
+                        value={form.role}
+                        onChange={(e) =>
+                          setForm({ ...form, role: e.target.value as 'admin' | 'user' })
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+                      >
+                        <option value="user">user</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </div>
+                  </>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
                   <input
@@ -556,12 +614,38 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
+                {modalMode === 'edit' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Created At (Timestamp)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.createdAt}
+                        onChange={(e) => setForm({ ...form, createdAt: e.target.value })}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Last Login At (Timestamp)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.lastLoginAt}
+                        onChange={(e) => setForm({ ...form, lastLoginAt: e.target.value })}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs"
+                      />
+                    </div>
+                  </>
+                )}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between gap-2">
                     <label className="block text-xs font-semibold text-slate-700">
                       {modalMode === 'insert'
                         ? 'Password (min. 6 chars) *'
-                        : 'Set / Reset Password (leave blank to keep current)'}
+                        : 'Old / Current Password (Editable)'}
                     </label>
                     <button
                       type="button"
@@ -572,7 +656,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       Generate password
                     </button>
                   </div>
-                  <div className="relative mt-1">
+                  {modalMode === 'edit' && (
+                    <div className="mt-1.5 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-xs">
+                      <span className="font-semibold text-indigo-950">Saved Old Password: </span>
+                      {form.oldPassword ? (
+                        <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-indigo-900 ring-1 ring-indigo-200">
+                          {form.oldPassword}
+                        </code>
+                      ) : (
+                        <span className="text-slate-600">
+                          Not recorded yet (legacy hashed user or updated Apps Script not deployed yet) — enter a password below and save to store &amp; display it.
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="relative mt-1.5">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required={modalMode === 'insert'}
@@ -582,7 +680,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       placeholder={
                         modalMode === 'insert'
                           ? 'Enter initial password'
-                          : 'Enter new password to reset'
+                          : 'Shows old password or enter new password (min. 6 chars)'
                       }
                       className="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm"
                     />
@@ -595,12 +693,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                  {modalMode === 'edit' && (
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Existing passwords are stored as one-way SHA-256 hashes (cannot be decrypted).
-                      Type or generate a new password above to update it.
-                    </p>
-                  )}
                 </div>
               </div>
 
@@ -610,21 +702,41 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalMode(null)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
-                >
-                  {saving ? 'Saving to Sheet...' : modalMode === 'insert' ? 'Insert User' : 'Save Changes'}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <div>
+                  {modalMode === 'edit' && form.email.toLowerCase() !== 'abinfodsc@gmail.com' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={async () => {
+                        const target = rows.find((r) => r.id === form.id);
+                        if (!target) return;
+                        setModalMode(null);
+                        await handleDelete(target);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete User
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode(null)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-lg bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                  >
+                    {saving ? 'Saving to Sheet...' : modalMode === 'insert' ? 'Insert User' : 'Save Changes'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
