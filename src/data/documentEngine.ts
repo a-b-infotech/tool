@@ -2,6 +2,7 @@ import type { DocumentGuide, FieldDef, FirmProfile, GeneratedDocument, ToolItem 
 import { KIT_TEMPLATES } from './kitTemplates';
 import { getBoardResolutionConfig } from './boardResolutionTemplates';
 import { getCaCertificateConfig } from './caCertificateTemplates';
+import { DSC_AUTHORIZE_TEMPLATES } from './dscAuthorizeTemplates';
 
 export interface ResolvedToolEngine {
   fields: FieldDef[];
@@ -26,6 +27,17 @@ export function resolveToolEngine(tool: ToolItem, firm: FirmProfile): ResolvedTo
       guide: cfg.guide,
       render: cfg.render,
     };
+  }
+
+  if (tool.kitId === 'dsc-authorize-kit') {
+    const cfg = DSC_AUTHORIZE_TEMPLATES[tool.id];
+    if (cfg) {
+      return {
+        fields: cfg.fields(firm),
+        guide: cfg.guide,
+        render: cfg.render,
+      };
+    }
   }
 
   const tpl = KIT_TEMPLATES[tool.id];

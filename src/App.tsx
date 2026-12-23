@@ -6,7 +6,7 @@ import { FreeToolsPage } from './pages/FreeToolsPage';
 import { ToolPage } from './pages/ToolPage';
 import { AdminPage } from './pages/AdminPage';
 import { AccountPage, LoginPage, SignUpPage } from './pages/AuthPages';
-import { AboutPage, DisclaimerPage, PrivacyPage, WhatsNewPage } from './pages/InfoPages';
+import { AboutPage, DisclaimerPage, PrivacyPage } from './pages/InfoPages';
 import {
   clearLegacyLocalStorage,
   getActiveSession,
@@ -196,7 +196,6 @@ const AppShell: React.FC = () => {
           path="/admin"
           element={<AdminPage user={user} onSessionExpired={() => handleLogout(true)} />}
         />
-        <Route path="/whats-new" element={<WhatsNewPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/disclaimer" element={<DisclaimerPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />

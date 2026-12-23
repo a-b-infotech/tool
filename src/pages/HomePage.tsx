@@ -12,7 +12,7 @@ import {
   Phone,
   Sparkles,
 } from 'lucide-react';
-import { KITS } from '../data/catalog';
+import { ALL_TOOLS, KITS } from '../data/catalog';
 import { BRAND } from '../data/brand';
 
 const FAQS = [
@@ -49,23 +49,30 @@ export const HomePage: React.FC = () => {
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-800">
               <Sparkles className="h-3.5 w-3.5" />
-              {BRAND.name} · 189 Free CA &amp; PDF Tools
+              {BRAND.name} · {ALL_TOOLS.length} Free CA, DSC &amp; PDF Tools
             </span>
             <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-              Free document formats, CA certificates &amp; PDF tools by {BRAND.name}
+              Free document formats, DSC letter pads, CA certificates &amp; PDF tools by {BRAND.name}
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-slate-600">
               Automated partnership deeds, company incorporation kits, audit engagement letters, 50
-              board resolutions, 100 ICAI-aligned CA certificates, and 17 client-side PDF tools. Fill
-              a simple form, preview live as you type, and download PDF or editable Word.
+              board resolutions, 100 ICAI-aligned CA certificates, 22 DSC authorization letter pads,
+              and 17 client-side PDF tools. Fill a simple form, preview live as you type, and
+              download PDF or editable Word.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 to="/free-tools"
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800"
               >
-                Explore all 189 free tools
+                Explore all {ALL_TOOLS.length} free tools
                 <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/free-tools/dsc-authorize-kit"
+                className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100"
+              >
+                DSC Authorize Letter Pad (22)
               </Link>
               <Link
                 to="/free-tools/pdf-toolkit"
@@ -109,7 +116,7 @@ export const HomePage: React.FC = () => {
               Complete Practice Suite
             </p>
             <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-              6 Toolkits covering 189 everyday documents &amp; utilities
+              {KITS.length} Toolkits covering {ALL_TOOLS.length} everyday documents &amp; utilities
             </h2>
           </div>
           <Link to="/free-tools" className="text-sm font-semibold text-indigo-900 hover:underline">
@@ -236,7 +243,7 @@ export const HomePage: React.FC = () => {
               {
                 step: '1',
                 title: 'Pick a format or PDF tool',
-                body: 'Browse all 189 tools across Partnership, Incorporation, Audit, Board Resolutions, CA Certificates, or the PDF Toolkit.',
+                body: `Browse all ${ALL_TOOLS.length} tools across Partnership, Incorporation, Audit, Board Resolutions, CA Certificates, DSC Authorize Letter Pads, or the PDF Toolkit.`,
               },
               {
                 step: '2',

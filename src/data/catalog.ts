@@ -1,4 +1,5 @@
 import type { KitDefinition, ToolItem } from '../types/tools';
+import { buildDscAuthorizeCatalogItems } from './dscAuthorizeTemplates';
 
 export const KITS: KitDefinition[] = [
   {
@@ -2291,6 +2292,16 @@ export const KITS: KitDefinition[] = [
         "isPdfTool": false
       }
     ]
+  },
+  {
+    "id": "dsc-authorize-kit",
+    "href": "/free-tools/dsc-authorize-kit",
+    "name": "DSC Authorize Letter Pad Kit",
+    "categoryLabel": "Digital Signature & KYC",
+    "badge": "22 formats",
+    "statusLabel": "Live",
+    "description": "Ready-to-print Organization Letter Pad & DSC Authorization formats for (n)Code Solutions, Speed Sign, VSign (Verasys), XtraTrust, ProDigiSign, and A B Infotech — including Govt, Bank, Corporate, Document Signer, Identity Proof, Board Resolutions, Revocation Forms, and Entity Checklists.",
+    "items": buildDscAuthorizeCatalogItems()
   },
   {
     "id": "pdf-toolkit",

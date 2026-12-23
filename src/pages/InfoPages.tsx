@@ -1,83 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Calendar, ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { BRAND } from '../data/brand';
-
-export const WhatsNewPage: React.FC = () => {
-  const releases = [
-    {
-      date: '24 Dec 2026',
-      tag: 'PDF Toolkit',
-      title: '17 Browser-Side PDF Tools Live',
-      desc: 'Merge, Split, Organise Pages, Images to PDF, Unlock, Protect, Compress, Page Numbers, Watermark, Sign, PDF to JPG, Fill Forms, Redact, OCR Text Extract, PDF to Excel (CSV), PDF to Word (.docx), and Compare PDFs — processed 100% locally in your browser.',
-      href: '/free-tools/pdf-toolkit',
-    },
-    {
-      date: '17 Dec 2026',
-      tag: 'Letters & Certificates',
-      title: '100 CA Certificates Kit (ICAI Guidance Note)',
-      desc: 'Complete suite of 100 CA certificates across Visa/Individual Net Worth, Bank/CMA/DSCR, Subsidies/GFR 12-A, GST/Customs, NCLT/STK-2, FEMA/NBFC/SEBI/IRDAI, RERA 70% withdrawal, FCRA/NGO, and Insurance claims — with UDIN block.',
-      href: '/free-tools/ca-certificates',
-    },
-    {
-      date: '10 Dec 2026',
-      tag: 'Company Law',
-      title: '50 Board Resolutions Kit',
-      desc: '50 frequent Certified True Copy (CTC) Board Resolutions covering Banking, Borrowing, Directors & KMP, Authorisations, Registered Office, Share Capital, Accounts, Audit, Dividend, and CSR.',
-      href: '/free-tools/board-resolutions',
-    },
-    {
-      date: '03 Dec 2026',
-      tag: 'Audit & Incorporation',
-      title: 'Audit Engagement Kit & Company Incorporation Kit',
-      desc: 'SA 210 Engagement Letter, SA 580 Management Representation Letter, Clause (8) Communication, DIR-2, MBP-1, DIR-8, MOA Clause III(a), First Board Meeting Minutes, and SH-1 Share Certificate.',
-      href: '/free-tools/incorporation-kit',
-    },
-    {
-      date: '26 Nov 2026',
-      tag: 'Partnership Firms',
-      title: 'Partnership Firm Kit (7 Documents)',
-      desc: 'Partnership Deed, Reconstitution Deed, Supplementary Deed, Dissolution Deed, Minor Admission u/s 30, Partners’ Authority Letter, and Owner’s NOC for Premises.',
-      href: '/free-tools/partnership-kit',
-    },
-  ];
-
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-        {BRAND.name} · Release Log
-      </p>
-      <h1 className="mt-1 font-display text-3xl font-semibold text-slate-900">What’s new</h1>
-      <p className="mt-2 text-slate-600">
-        All 6 toolkits and 189 CA &amp; compliance tools are available immediately in your browser.
-      </p>
-
-      <div className="mt-8 space-y-5">
-        {releases.map((r) => (
-          <div key={r.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
-                <Calendar className="h-3.5 w-3.5" />
-                {r.date}
-              </span>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-900">
-                {r.tag}
-              </span>
-            </div>
-            <h2 className="mt-2 font-display text-xl font-semibold text-slate-900">{r.title}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{r.desc}</p>
-            <Link
-              to={r.href}
-              className="mt-4 inline-block text-sm font-semibold text-indigo-900 hover:underline"
-            >
-              Open toolkit →
-            </Link>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
 
 export const AboutPage: React.FC = () => (
   <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -103,9 +26,10 @@ export const AboutPage: React.FC = () => (
         registrations (Udyam/MSME, IEC, FSSAI, GST), and web/software utilities.
       </p>
       <p>
-        This free tools suite brings together 172 automated statutory document formats (Partnership
-        Deeds, Company Incorporation Kits, Audit Engagement Letters, 50 Board Resolutions, and 100
-        CA Certificates) alongside 17 privacy-first PDF utilities in one fast browser workspace.
+        This free tools suite brings together 194 automated statutory &amp; DSC authorization document
+        formats (Partnership Deeds, Company Incorporation Kits, Audit Engagement Letters, 50 Board
+        Resolutions, 100 CA Certificates, and 22 DSC Authorize Letter Pad formats) alongside 17
+        privacy-first PDF utilities in one fast browser workspace.
       </p>
 
       <div className="grid gap-4 pt-2 sm:grid-cols-2">

@@ -4,6 +4,7 @@ export type KitId =
   | 'audit-engagement-kit'
   | 'board-resolutions'
   | 'ca-certificates'
+  | 'dsc-authorize-kit'
   | 'pdf-toolkit';
 
 export interface ToolItem {

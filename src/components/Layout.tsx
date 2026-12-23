@@ -104,14 +104,8 @@ export const Layout: React.FC<LayoutProps> = ({
               >
                 Tools
               </NavLink>
-              <Link
-                to="/#services"
-                className="rounded-lg px-2.5 py-2 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                DSC &amp; Services
-              </Link>
               <NavLink
-                to="/whats-new"
+                to="/free-tools/dsc-authorize-kit"
                 className={({ isActive }) =>
                   `rounded-lg px-2.5 py-2 font-medium transition ${
                     isActive
@@ -120,8 +114,14 @@ export const Layout: React.FC<LayoutProps> = ({
                   }`
                 }
               >
-                What’s new
+                DSC Letter Pad
               </NavLink>
+              <Link
+                to="/#services"
+                className="rounded-lg px-2.5 py-2 font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                DSC &amp; Services
+              </Link>
               <NavLink
                 to="/about"
                 className={({ isActive }) =>
@@ -244,7 +244,14 @@ export const Layout: React.FC<LayoutProps> = ({
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg px-3 py-2 font-medium text-slate-800 hover:bg-indigo-50"
               >
-                All Free Tools (189)
+                All Free Tools ({ALL_TOOLS.length})
+              </Link>
+              <Link
+                to="/free-tools/dsc-authorize-kit"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 font-medium text-slate-800 hover:bg-indigo-50"
+              >
+                DSC Authorize Letter Pad (22)
               </Link>
               <Link
                 to="/free-tools/pdf-toolkit"
@@ -262,13 +269,6 @@ export const Layout: React.FC<LayoutProps> = ({
                   Admin Panel
                 </Link>
               )}
-              <Link
-                to="/whats-new"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 font-medium text-slate-800 hover:bg-indigo-50"
-              >
-                What’s new
-              </Link>
               <Link
                 to="/about"
                 onClick={() => setMobileOpen(false)}
@@ -399,7 +399,12 @@ export const Layout: React.FC<LayoutProps> = ({
                 <ul className="space-y-1.5 text-slate-600">
                   <li>
                     <Link to="/free-tools" className="hover:text-indigo-800">
-                      All Free Tools (189)
+                      All Free Tools ({ALL_TOOLS.length})
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/free-tools/dsc-authorize-kit" className="hover:text-indigo-800">
+                      DSC Authorize Letter Pad Kit
                     </Link>
                   </li>
                   <li>
@@ -456,11 +461,6 @@ export const Layout: React.FC<LayoutProps> = ({
                   <li>
                     <Link to="/about" className="hover:text-indigo-800">
                       About &amp; Services
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/whats-new" className="hover:text-indigo-800">
-                      What’s new
                     </Link>
                   </li>
                 </ul>
@@ -526,7 +526,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search any of 189 tools (e.g., DIR-2, SA 210, RERA, FEMA, Merge PDF, Net Worth)..."
+                placeholder={`Search any of ${ALL_TOOLS.length} tools (e.g., DSC Letter Pad, DIR-2, SA 210, RERA, Merge PDF)...`}
                 className="w-full text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button

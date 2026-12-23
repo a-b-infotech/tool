@@ -62,6 +62,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
       ...(prev.designation !== undefined ? { designation: firmProfile.designation } : {}),
       ...(prev.firmAddress !== undefined ? { firmAddress: firmProfile.address } : {}),
       ...(prev.firmEmail !== undefined ? { firmEmail: firmProfile.email } : {}),
+      ...(prev.firmPhone !== undefined ? { firmPhone: firmProfile.phone } : {}),
       ...(prev.place !== undefined ? { place: firmProfile.city } : {}),
       ...(prev.executionPlace !== undefined ? { executionPlace: firmProfile.city } : {}),
       ...(prev.signingDirector !== undefined

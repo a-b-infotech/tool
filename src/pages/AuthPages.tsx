@@ -75,7 +75,7 @@ export const LoginPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
             Log in to your account
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Use your registered email &amp; password to access all 189 tools and Firm Profile.
+            Use your registered email &amp; password to access all 211 tools and Firm Profile.
           </p>
         </div>
 
@@ -468,7 +468,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         <h1 className="font-display text-2xl font-semibold text-slate-900">Not logged in</h1>
         <p className="mt-2 text-sm text-slate-600">
           Sign in or create a free account to access Firm Profile, auto-fill signup details in all
-          forms, and use all 189 tools.
+          forms, and use all 211 tools.
         </p>
         <div className="mt-5 flex justify-center gap-3">
           <Link
