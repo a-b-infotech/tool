@@ -10,7 +10,7 @@
  * 5. Copy the Web App URL (ends with /exec) and set VITE_GSHEET_WEBAPP_URL or paste in src/data/brand.ts.
  */
 
-var SPREADSHEET_ID = '19LT9X7h3hKTSwYYCJdthbEScGp5LDtiUTitqWlqxIdk';
+var SPREADSHEET_ID = '1RstF5gRasgwLVXKZKGY3Nit0l_aV00AWyRqzYTtBaT4';
 var SHEET_NAME = 'Users';
 var HEADERS = [
   'ID',
