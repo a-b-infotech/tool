@@ -540,3 +540,29 @@ export async function adminDeleteDscLetter(submissionId: string): Promise<void> 
     submissionId,
   });
 }
+
+export async function adminInsertDscLetter(
+  input: Omit<DscLetterSubmissionRecord, 'submissionId' | 'submittedAt'>
+): Promise<DscLetterSubmissionRecord> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ record: DscLetterSubmissionRecord }>({
+    action: 'adminInsertDscLetter',
+    sessionToken: cur.sessionToken,
+    ...input,
+  });
+  return resp.record;
+}
+
+export async function adminUpdateDscLetter(
+  input: DscLetterSubmissionRecord
+): Promise<DscLetterSubmissionRecord> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ record: DscLetterSubmissionRecord }>({
+    action: 'adminUpdateDscLetter',
+    sessionToken: cur.sessionToken,
+    ...input,
+  });
+  return resp.record;
+}
