@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronRight, Search } from 'lucide-react';
+import { ArrowRight, ChevronRight, Lock, Search } from 'lucide-react';
+import { toolRequiresLogin } from '../data/catalog';
 import type { KitDefinition } from '../types/tools';
 
 interface KitDetailPageProps {
@@ -94,27 +95,42 @@ export const KitDetailPage: React.FC<KitDetailPageProps> = ({ kit }) => {
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
-            <Link
-              key={item.slug}
-              to={item.href}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
-            >
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
-                  {item.subCategory}
-                </span>
-                <h2 className="mt-1.5 font-display text-base font-semibold text-slate-900 group-hover:text-indigo-900">
-                  {item.name}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.summary}</p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-indigo-900">
-                <span>{item.isPdfTool ? 'Launch PDF Tool' : 'Draft & Export'}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-              </div>
-            </Link>
-          ))}
+          {filtered.map((item) => {
+            const needsLogin = toolRequiresLogin(item);
+            return (
+              <Link
+                key={item.slug}
+                to={item.href}
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                      {item.subCategory}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        needsLogin
+                          ? 'bg-indigo-50 text-indigo-900'
+                          : 'bg-emerald-50 text-emerald-800'
+                      }`}
+                    >
+                      {needsLogin && <Lock className="h-2.5 w-2.5" />}
+                      {needsLogin ? 'Login (CA)' : 'Open Access'}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 font-display text-base font-semibold text-slate-900 group-hover:text-indigo-900">
+                    {item.name}
+                  </h2>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.summary}</p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-indigo-900">
+                  <span>{item.isPdfTool ? 'Launch PDF Tool' : 'Draft & Export'}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </div>

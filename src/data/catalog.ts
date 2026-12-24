@@ -2551,3 +2551,19 @@ export function findToolByPath(slugPath: string): { kit: KitDefinition; tool: To
   }
   return undefined;
 }
+
+/**
+ * Tools that require CA practice credentials (FRN, ICAI Membership No., UDIN, Audit Firm Letterhead)
+ * require user login so Firm Profile details apply accurately.
+ * All other tools (DSC Authorize Letters, PDF Toolkit, Partnership Deeds, Board Resolutions,
+ * and non-auditor Incorporation forms) are openly accessible without logging in.
+ */
+export function toolRequiresLogin(tool: ToolItem): boolean {
+  if (tool.kitId === 'ca-certificates' || tool.kitId === 'audit-engagement-kit') {
+    return true;
+  }
+  if (tool.id === 'first-auditor-consent' || tool.id === 'first-auditor-appointment-letter') {
+    return true;
+  }
+  return false;
+}

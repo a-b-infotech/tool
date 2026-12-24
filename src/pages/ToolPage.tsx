@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, ChevronRight, Lock, LogIn, UserPlus } from 'lucide-react';
-import { findKitById, findToolByPath } from '../data/catalog';
+import { findKitById, findToolByPath, toolRequiresLogin } from '../data/catalog';
 import type { FirmProfile } from '../types/tools';
 import { KitDetailPage } from './KitDetailPage';
 import { DocumentWorkspace } from '../components/DocumentWorkspace';
@@ -23,7 +23,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
 
   const toolMatch = findToolByPath(splat);
   if (toolMatch) {
-    if (!isLoggedIn) {
+    if (!isLoggedIn && toolRequiresLogin(toolMatch.tool)) {
       const redirect = encodeURIComponent(toolMatch.tool.href);
       return (
         <div>
@@ -48,7 +48,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
                   {toolMatch.tool.category}
                 </span>
                 <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                  Free for Members
+                  Member Login Required (CA Details)
                 </span>
               </div>
 
@@ -65,11 +65,13 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
                 <Lock className="h-6 w-6" />
               </div>
               <h2 className="mt-4 font-display text-xl font-semibold text-slate-900">
-                Log in to use this tool
+                Log in to use this CA &amp; Audit tool
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Sign in or create a free account to unlock all 212 document generators &amp; PDF
-                tools and automatically fill your Firm Profile details.
+                This tool requires CA Firm, FRN, ICAI Membership No. &amp; statutory details. Sign
+                in or create a free account to unlock CA Certificates &amp; Audit tools and
+                auto-fill your Firm Profile (all DSC Letters, PDF tools &amp; general formats are
+                open without login).
               </p>
 
               <div className="mt-6 flex flex-wrap justify-center gap-3">

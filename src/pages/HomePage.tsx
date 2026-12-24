@@ -101,7 +101,7 @@ export const HomePage: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <FileCheck2 className="h-4 w-4 text-emerald-600" />
-                Free member account
+                DSC Letters &amp; PDF Tools Open to All · Member Login for CA &amp; Audit
               </span>
             </div>
           </div>
