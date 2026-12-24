@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  CloudUpload,
   Copy,
   Download,
   FileText,
@@ -53,8 +52,6 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   const [submissionId, setSubmissionId] = useState<string>(newDscSubmissionId);
   const [copied, setCopied] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
-  const [sheetStatus, setSheetStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [sheetMessage, setSheetMessage] = useState<string>('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const initialDefaultsRef = useRef<Record<string, string>>(buildDefaults());
@@ -68,8 +65,6 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     lastSavedDigestRef.current = '';
     setValues(freshDefaults);
     setSubmissionId(newDscSubmissionId());
-    setSheetStatus('idle');
-    setSheetMessage('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug, firmProfile, isLoggedIn]);
 
@@ -96,8 +91,6 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
       if (triggerAction === 'Auto Save' && digest === lastSavedDigestRef.current) {
         return;
       }
-      setSheetStatus('saving');
-      setSheetMessage('Saving to DSC_Letters sheet...');
       try {
         await saveDscLetterToSheet({
           submissionId: submissionIdRef.current,
@@ -108,22 +101,14 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
           fieldLabels: fieldLabelsMap,
         });
         lastSavedDigestRef.current = digest;
-        setSheetStatus('saved');
-        setSheetMessage('Saved to Google Sheet (DSC_Letters)');
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to save to Sheet';
-        setSheetStatus('error');
-        setSheetMessage(
-          msg === 'Unsupported action.'
-            ? 'Deploy New version of Code.gs in Apps Script to enable DSC_Letters saving.'
-            : msg
-        );
+      } catch {
+        // Silent background save — never display errors or storage notices in UI
       }
     },
     [isDscLetter, tool.slug, tool.name, fieldLabelsMap]
   );
 
-  // Auto-save to DSC_Letters tab after user pauses typing (~2 seconds)
+  // Silent auto-save to DSC_Letters tab after user pauses typing (~2 seconds)
   useEffect(() => {
     if (!isDscLetter || !hasUserEditedDsc || !isCloudSheetConfigured()) return;
     const digest = JSON.stringify(values);
@@ -140,8 +125,6 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     lastSavedDigestRef.current = '';
     setValues(freshDefaults);
     setSubmissionId(newDscSubmissionId());
-    setSheetStatus('idle');
-    setSheetMessage('');
   };
 
   const applySavedFirm = (includeEntity = false) => {
@@ -305,9 +288,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Check className="h-4 w-4 text-emerald-600" />
-              {isDscLetter
-                ? 'Filled DSC data auto-saves to Google Sheet (DSC_Letters)'
-                : 'Your client’s data is not stored'}
+              Your client’s data is not stored
             </span>
           </div>
 
@@ -379,50 +360,12 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                   type="button"
                   onClick={handleReset}
                   className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-                  title={isDscLetter ? 'Clear form & start a new DSC entry' : 'Reset to sample data'}
+                  title="Reset form"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {isDscLetter && <span>New</span>}
                 </button>
               </div>
             </div>
-
-            {isDscLetter && isCloudSheetConfigured() && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <CloudUpload
-                    className={`h-4 w-4 ${
-                      sheetStatus === 'saved'
-                        ? 'text-emerald-600'
-                        : sheetStatus === 'saving'
-                        ? 'animate-pulse text-indigo-700'
-                        : sheetStatus === 'error'
-                        ? 'text-rose-600'
-                        : 'text-slate-400'
-                    }`}
-                  />
-                  <span
-                    className={
-                      sheetStatus === 'error'
-                        ? 'font-medium text-rose-700'
-                        : sheetStatus === 'saved'
-                        ? 'font-medium text-emerald-700'
-                        : 'text-slate-600'
-                    }
-                  >
-                    {sheetMessage || 'Any filled DSC data auto-saves to DSC_Letters sheet'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void syncDscToSheet('Save to Sheet', values)}
-                  disabled={sheetStatus === 'saving'}
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100 disabled:opacity-60"
-                >
-                  {sheetStatus === 'saving' ? 'Saving...' : 'Save to Sheet'}
-                </button>
-              </div>
-            )}
 
             {renderFieldGroup('Client / Entity Details', clientFields)}
             {renderFieldGroup('Document Particulars', specificFields)}

@@ -141,11 +141,10 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
   // 2. AB INFOTECH DSC PROVIDE LATTER.docx
   'ab-infotech-dsc-provide-letter': {
     fields: (firm) => [
-      { key: 'providerTo', label: 'DSC Provider (To)', placeholder: 'Enter DSC Provider / Registration Authority Name & City', defaultValue: '', section: 'client' },
       { key: 'deptOrgName', label: 'Department / Organization Name', placeholder: 'Enter department or organization name', defaultValue: firm.firmName || '', section: 'client' },
       { key: 'applicantName', label: 'Officer / Applicant Name', placeholder: 'Enter applicant full name', defaultValue: '', section: 'client' },
       { key: 'dscCategory', label: 'DSC Type & Validity', type: 'select', options: ['Class 3 (2 Years) - Sign Only with Organization', 'Class 3 (2 Years) - Sign with Encrypt Organization', 'Class 3 (3 Years) - Sign Only with Organization', 'Class 3 (3 Years) - Sign with Encrypt Organization'], defaultValue: 'Class 3 (2 Years) - Sign with Encrypt Organization', section: 'specific' },
-      { key: 'paymentMode', label: 'Payment Mode & Amount', placeholder: 'Cash / DD payable details & Amount (Rs.)', defaultValue: 'Cash / Demand Draft of Rs. __________', section: 'specific' },
+      { key: 'paymentMode', label: 'Payment Mode & Amount', placeholder: 'Cash / Demand Draft (Payable at Junagadh) of Rs. __________', defaultValue: 'Cash / Demand Draft (Payable at Junagadh) of Rs. __________', section: 'specific' },
       { key: 'tokenStatus', label: 'USB Token Type (FIPS 140-2 Level 2 CSP-2)', type: 'select', options: ['NEW FIPS Certified USB Token', 'EXISTING / OLD FIPS Certified USB Token'], defaultValue: 'NEW FIPS Certified USB Token', section: 'specific' },
       { key: 'applicantMobile', label: 'Applicant Mobile No. (for OTP / Video)', placeholder: '10-digit mobile number', defaultValue: '', section: 'specific' },
       { key: 'applicantEmail', label: 'Applicant Email ID (for OTP / Video)', placeholder: 'applicant@example.com', defaultValue: '', section: 'specific' },
@@ -153,17 +152,17 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
     ],
     guide: {
       ...DEFAULT_GUIDE,
-      why: 'Used by Departments, Offices, and Organizations submitting DSC requests and download/installation undertakings to a DSC Provider for Class 3 Organizational Digital Signature Certificates.',
+      why: 'Used by Government Departments, Offices, and Organizations submitting DSC requests and download/installation undertakings to A B Infotech – Junagadh for Class 3 Organizational Digital Signature Certificates.',
     },
     render: (v) => ({
       letterhead: buildLetterhead(v),
       title: 'REQUEST LETTER & DOWNLOAD UNDERTAKING FOR DIGITAL SIGNATURE CERTIFICATE',
       subtitle: '(Print on Organization Letterhead or affix Full Address Rubber Stamp)',
       dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
-      addresseeLines: ['To,', b(v.providerTo, 'The DSC Provider / Authorised Registration Authority')],
+      addresseeLines: ['To,', 'Shri Abhi B. Sheth,', 'A B Infotech – Junagadh, Gujarat'],
       subject: `Request for Issuance & Assistance to Download ${v.dscCategory}`,
       paragraphs: [
-        { type: 'paragraph', text: 'Respected Sir / Madam,' },
+        { type: 'paragraph', text: 'Respected Sir,' },
         {
           type: 'paragraph',
           text: `We require a ${v.dscCategory} for official use in our department/office (${b(v.deptOrgName || v.firmName)}) in the name of our Officer/Authorized Signatory, Mr./Ms. ${b(v.applicantName)}. All required documents—namely colour scanned copies of Government ID, PAN Card, Aadhaar Card / Office Address Proof, and Organization Letter of Authority duly stamped with our Office Rubber Seal—are enclosed herewith for processing the above Digital Signature Certificate.`,
@@ -175,7 +174,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
         { type: 'heading', text: 'Undertaking for Assistance / Help to Download & Provide the Digital Signature Certificate' },
         {
           type: 'paragraph',
-          text: `I, ${b(v.applicantName)}, do not have technical knowledge to upgrade and download my Digital Signature Certificate, so I require assistance/help from the DSC provider. Now I am hereby requesting and giving my formal undertaking to the DSC provider to download and provide my Digital Signature Certificate on a ${v.tokenStatus} as per Government Authority (CCA) guidelines.`,
+          text: `I, ${b(v.applicantName)}, do not have technical knowledge to upgrade and download my Digital Signature Certificate, so I require assistance/help from the DSC provider (A B Infotech). Now I am hereby requesting & giving my formal undertaking to the DSC provider to download and provide my Digital Signature Certificate on a ${v.tokenStatus} as per Government Authority (CCA) guidelines.`,
         },
         { type: 'heading', text: 'Enclosures Checklist (Colour Scanned Soft Copies with Office Attestation)' },
         {
@@ -184,7 +183,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
             '1. Applicant PAN Card (Colour Copy)',
             '2. Applicant Aadhaar Card — Front & Back (Colour Copy)',
             '3. Applicant Government / Organization ID Card',
-            '4. CA Letter of Authority duly signed & stamped',
+            '4. (n)Code / CA Letter of Authority duly signed & stamped',
             '5. Authorizing Authority / HoD Government ID Card',
           ],
         },
@@ -194,10 +193,12 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
         },
       ],
       signatureBlock: {
-        leftTitle: 'UNDERTAKING BY APPLICANT:',
-        leftLines: [`Name: ${b(v.applicantName)}`, 'Signature: ______________________'],
-        rightTitle: 'FOR DEPARTMENT / OFFICE:',
-        rightLines: [`${b(v.memberName, 'Authorised Officer')} (${b(v.designation, 'Designation')})`, 'Office Rubber Stamp & Signature'],
+        rightTitle: 'SIGNATURE OF APPLICANT:',
+        rightLines: [
+          '________________________________________',
+          `Name: ${b(v.applicantName)}`,
+          'Applicant Signature & Office Rubber Stamp',
+        ],
         place: b(v.place, '____________'),
         date: b(v.docDate, '____/____/________'),
       },
@@ -501,7 +502,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
               ['APPLICANT NAME (as per Certificate)', b(v.applicantName)],
               ['CERTIFICATE CLASS', ['Class 2', 'Class 3', 'Document Signer', 'Code Signer', 'SSL'].map((o) => ck(o, v.certClass)).join('   ')],
               ['CERTIFICATE TYPE', ['Only Signing', 'Only Encryption', 'Combo'].map((o) => ck(o, v.certCategory)).join('   ')],
-              ['REASON FOR REVOCATION', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', `Other (Please Specify)${v.reason.startsWith('Other') && v.otherReason ? `: ${v.otherReason}` : ''}`].map((o, idx) => ck(idx === 4 ? 'Other (Please Specify)' : o, v.reason).replace(idx === 4 ? 'Other (Please Specify)' : '', o)).join('  |  ')],
+              ['REASON FOR REVOCATION', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', 'Other (Please Specify)'].map((opt) => opt === 'Other (Please Specify)' && v.reason.startsWith('Other') && v.otherReason ? `${ck(opt, v.reason)}: ${v.otherReason}` : ck(opt, v.reason)).join('  |  ')],
               ['SERIAL NO. OF CERTIFICATE', b(v.serialNo)],
               ['REVOCATION DATE & TIME', b(v.revocationDateTime)],
             ],
@@ -820,7 +821,7 @@ export const DSC_AUTHORIZE_TEMPLATES: Record<string, DscTemplateConfig> = {
               ['Applicant Name (As per Certificate)', b(v.applicantName)],
               ['Certificate Class', ['Class 2', 'Class 3', 'Document Signer', 'Code Signer', 'SSL'].map((o) => ck(o, v.certClass)).join('   ')],
               ['Certificate Type', ['Only Signing', 'Certificate Type (Encryption / Combo)'].map((o) => ck(o, v.certType)).join('   ')],
-              ['Reason for Revocation', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', `Other (Please Specify)${v.reason.startsWith('Other') && v.otherNote ? `: ${v.otherNote}` : ''}`].map((o, idx) => ck(idx === 4 ? 'Other (Please Specify)' : o, v.reason).replace(idx === 4 ? 'Other (Please Specify)' : '', o)).join('  |  ')],
+              ['Reason for Revocation', ['Private Key Compromise', 'Information in the Certificate has Changed', 'Death / Insolvency of the Subscriber', 'Dissolution / Winding up of the Company', 'Other (Please Specify)'].map((opt) => opt === 'Other (Please Specify)' && v.reason.startsWith('Other') && v.otherNote ? `${ck(opt, v.reason)}: ${v.otherNote}` : ck(opt, v.reason)).join('  |  ')],
               ['Serial No. of Certificate', b(v.serialNo)],
               ['Revocation Date & Time', b(v.revocationDateTime)],
             ],
