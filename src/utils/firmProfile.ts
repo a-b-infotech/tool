@@ -1,20 +1,19 @@
 import type { FirmProfile } from '../types/tools';
-import { BRAND } from '../data/brand';
 
 const STORAGE_KEY = 'ab_infotech_tools_firm_profile_v2';
 
 export const DEFAULT_FIRM_PROFILE: FirmProfile = {
-  firmName: BRAND.name,
+  firmName: '',
   frn: '',
-  gstin: '24AABFA0000A1Z5',
-  memberName: 'Abhishek Sheth',
+  gstin: '',
+  memberName: '',
   membershipNo: '',
-  registrationId: 'DSC-REG-001',
-  designation: 'Proprietor / Authorised Signatory',
-  address: BRAND.address,
-  city: BRAND.city,
-  email: BRAND.emails[0],
-  phone: BRAND.phones[0],
+  registrationId: '',
+  designation: '',
+  address: '',
+  city: '',
+  email: '',
+  phone: '',
 };
 
 export function loadFirmProfile(): FirmProfile {

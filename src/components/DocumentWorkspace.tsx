@@ -123,8 +123,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 <textarea
                   rows={3}
                   value={values[f.key] ?? ''}
+                  placeholder={f.placeholder}
                   onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                 />
               ) : f.type === 'select' && f.options ? (
                 <select
@@ -142,8 +143,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 <input
                   type="text"
                   value={values[f.key] ?? ''}
+                  placeholder={f.placeholder}
                   onChange={(e) => setValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                 />
               )}
               {f.help && <p className="mt-1 text-[11px] text-slate-500">{f.help}</p>}

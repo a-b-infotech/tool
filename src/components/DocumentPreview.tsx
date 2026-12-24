@@ -6,15 +6,22 @@ interface DocumentPreviewProps {
 }
 
 export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
+  const sp = Boolean(doc.singlePage);
   return (
-    <div className="print-document mx-auto w-full rounded-xl border border-slate-200 bg-white p-6 font-serif text-[13.5px] leading-relaxed text-slate-900 shadow-sm sm:p-10">
+    <div
+      className={`print-document mx-auto w-full rounded-xl border border-slate-200 bg-white font-serif text-slate-900 shadow-sm ${
+        sp ? 'p-5 text-[12px] leading-snug sm:p-6' : 'p-6 text-[13.5px] leading-relaxed sm:p-10'
+      }`}
+    >
       {doc.letterhead && (
-        <div className="mb-6 border-b-2 border-indigo-900 pb-3 text-center">
-          <p className="text-lg font-bold tracking-wide text-indigo-950">{doc.letterhead.firmName}</p>
+        <div className={`${sp ? 'mb-3 pb-2' : 'mb-6 pb-3'} border-b-2 border-indigo-900 text-center`}>
+          <p className={`${sp ? 'text-base' : 'text-lg'} font-bold tracking-wide text-indigo-950`}>
+            {doc.letterhead.firmName}
+          </p>
           {doc.letterhead.subtitle && (
             <p className="text-xs font-medium text-slate-700">{doc.letterhead.subtitle}</p>
           )}
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-0.5 text-[11px] text-slate-600">
             {doc.letterhead.address}
             {doc.letterhead.email ? `  |  Email: ${doc.letterhead.email}` : ''}
           </p>
@@ -22,23 +29,23 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
       )}
 
       {doc.title && (
-        <h2 className="text-center text-base font-bold uppercase tracking-wide text-slate-950">
+        <h2 className={`text-center ${sp ? 'text-sm' : 'text-base'} font-bold uppercase tracking-wide text-slate-950`}>
           {doc.title}
         </h2>
       )}
       {doc.subtitle && (
-        <p className="mt-1 text-center text-xs italic text-slate-600">{doc.subtitle}</p>
+        <p className="mt-0.5 text-center text-[11px] italic text-slate-600">{doc.subtitle}</p>
       )}
 
       {(doc.refNo || doc.dateLine) && (
-        <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs font-medium text-slate-700">
+        <div className={`${sp ? 'mt-2' : 'mt-4'} flex flex-wrap justify-between gap-2 text-xs font-medium text-slate-700`}>
           <span>{doc.refNo || ''}</span>
           <span>{doc.dateLine || ''}</span>
         </div>
       )}
 
       {doc.addresseeLines && doc.addresseeLines.length > 0 && (
-        <div className="mt-4 space-y-0.5 text-[13px]">
+        <div className={`${sp ? 'mt-2 space-y-0 text-[12px]' : 'mt-4 space-y-0.5 text-[13px]'}`}>
           {doc.addresseeLines.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
@@ -46,12 +53,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
       )}
 
       {doc.subject && (
-        <p className="mt-4 font-bold text-slate-950">
+        <p className={`${sp ? 'mt-2' : 'mt-4'} font-bold text-slate-950`}>
           Subject: <span className="underline decoration-slate-400 underline-offset-2">{doc.subject}</span>
         </p>
       )}
 
-      <div className="mt-5 space-y-3.5 text-justify">
+      <div className={`${sp ? 'mt-2.5 space-y-2' : 'mt-5 space-y-3.5'} text-justify`}>
         {doc.paragraphs.map((block, idx) => {
           if (block.type === 'heading') {
             return (
@@ -92,12 +99,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
           }
           if (block.type === 'table') {
             return (
-              <div key={idx} className="my-3 overflow-x-auto">
-                <table className="w-full border-collapse border border-slate-300 text-left text-xs">
+              <div key={idx} className={`${sp ? 'my-1.5' : 'my-3'} overflow-x-auto`}>
+                <table className="w-full border-collapse border border-slate-300 text-left text-[11px]">
                   <thead>
                     <tr className="bg-indigo-50/80 text-slate-900">
                       {block.headers.map((h, hi) => (
-                        <th key={hi} className="border border-slate-300 px-3 py-2 font-bold">
+                        <th key={hi} className={`border border-slate-300 ${sp ? 'px-2 py-1' : 'px-3 py-2'} font-bold`}>
                           {h}
                         </th>
                       ))}
@@ -107,7 +114,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
                     {block.rows.map((row, ri) => (
                       <tr key={ri} className="even:bg-slate-50/50">
                         {row.map((cell, ci) => (
-                          <td key={ci} className="border border-slate-300 px-3 py-1.5">
+                          <td key={ci} className={`border border-slate-300 ${sp ? 'px-2 py-1' : 'px-3 py-1.5'}`}>
                             {cell}
                           </td>
                         ))}
@@ -122,24 +129,31 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
         })}
       </div>
 
-      <div className="mt-8 grid gap-6 border-t border-slate-200 pt-5 sm:grid-cols-2">
+      <div className={`${sp ? 'mt-4 pt-3' : 'mt-8 pt-5'} grid gap-6 border-t border-slate-200 sm:grid-cols-2`}>
         <div className="space-y-1 text-xs">
-          {doc.signatureBlock.place && (
-            <p>
-              <span className="font-semibold">Place:</span> {doc.signatureBlock.place}
-            </p>
-          )}
-          {doc.signatureBlock.date && (
-            <p>
-              <span className="font-semibold">Date:</span> {doc.signatureBlock.date}
-            </p>
-          )}
-          {doc.signatureBlock.udin && (
-            <p className="font-semibold text-indigo-950">UDIN: {doc.signatureBlock.udin}</p>
+          {!doc.signatureBlock.leftLines?.length && (
+            <>
+              {doc.signatureBlock.place && (
+                <p>
+                  <span className="font-semibold">Place:</span> {doc.signatureBlock.place}
+                </p>
+              )}
+              {doc.signatureBlock.date && (
+                <p>
+                  <span className="font-semibold">Date:</span> {doc.signatureBlock.date}
+                </p>
+              )}
+              {doc.signatureBlock.udin && (
+                <p className="font-semibold text-indigo-950">UDIN: {doc.signatureBlock.udin}</p>
+              )}
+            </>
           )}
           {doc.signatureBlock.leftTitle && (
-            <p className="pt-3 font-bold text-slate-900">{doc.signatureBlock.leftTitle}</p>
+            <p className={`${doc.signatureBlock.leftLines?.length ? '' : 'pt-3 '}font-bold text-slate-900`}>
+              {doc.signatureBlock.leftTitle}
+            </p>
           )}
+          {doc.signatureBlock.leftLines?.length ? <div className={sp ? 'h-5' : 'h-8'} /> : null}
           {doc.signatureBlock.leftLines?.map((line, i) => (
             <p key={i} className="text-slate-700">
               {line}
@@ -151,7 +165,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc }) => {
           {doc.signatureBlock.rightTitle && (
             <p className="font-bold text-slate-950">{doc.signatureBlock.rightTitle}</p>
           )}
-          <div className="h-8" />
+          <div className={sp ? 'h-5' : 'h-8'} />
           {doc.signatureBlock.rightLines.map((line, i) => (
             <p key={i} className={i === 0 ? 'font-bold text-slate-900' : 'text-slate-700'}>
               {line}

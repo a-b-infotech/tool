@@ -302,7 +302,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 70167 97720"
+                placeholder="10-digit Mobile No."
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -318,7 +318,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 required
                 value={firmName}
                 onChange={(e) => setFirmName(e.target.value)}
-                placeholder="A B Infotech"
+                placeholder="Company / Firm Name"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -330,7 +330,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 type="text"
                 value={frn}
                 onChange={(e) => setFrn(e.target.value)}
-                placeholder="123456W"
+                placeholder="Enter FRN"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -345,7 +345,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 type="text"
                 value={gstin}
                 onChange={(e) => setGstin(e.target.value)}
-                placeholder="24AABFA0000A1Z5"
+                placeholder="Enter GSTIN"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -385,7 +385,7 @@ export const SignUpPage: React.FC<AuthProps> = ({ onAuthSuccess }) => {
                 required
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Junagadh"
+                placeholder="Enter City"
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-100"
               />
             </div>

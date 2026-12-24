@@ -69,6 +69,7 @@ export interface DocumentGuide {
 export interface GeneratedDocument {
   title: string;
   subtitle?: string;
+  singlePage?: boolean;
   letterhead?: {
     firmName: string;
     subtitle?: string;
