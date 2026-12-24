@@ -14,6 +14,7 @@ import {
 import { resolveToolEngine } from '../data/documentEngine';
 import type { FirmProfile, KitDefinition, ToolItem } from '../types/tools';
 import { isCloudSheetConfigured, saveDscLetterToSheet } from '../utils/auth';
+import { isDummyDscSubmission } from '../utils/dscValidation';
 import {
   documentToPlainText,
   exportToDocx,
@@ -87,6 +88,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   const syncDscToSheet = useCallback(
     async (triggerAction: string, currentValues: Record<string, string>) => {
       if (!isDscLetter || !isCloudSheetConfigured()) return;
+      if (isDummyDscSubmission(currentValues, initialDefaultsRef.current, engine.fields)) {
+        return;
+      }
       const digest = JSON.stringify(currentValues);
       if (triggerAction === 'Auto Save' && digest === lastSavedDigestRef.current) {
         return;
@@ -105,19 +109,20 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
         // Silent background save — never display errors or storage notices in UI
       }
     },
-    [isDscLetter, tool.slug, tool.name, fieldLabelsMap]
+    [isDscLetter, engine.fields, tool.slug, tool.name, fieldLabelsMap]
   );
 
   // Silent auto-save to DSC_Letters tab after user pauses typing (~2 seconds)
   useEffect(() => {
     if (!isDscLetter || !hasUserEditedDsc || !isCloudSheetConfigured()) return;
+    if (isDummyDscSubmission(values, initialDefaultsRef.current, engine.fields)) return;
     const digest = JSON.stringify(values);
     if (digest === lastSavedDigestRef.current) return;
     const timer = window.setTimeout(() => {
       void syncDscToSheet('Auto Save', values);
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [isDscLetter, hasUserEditedDsc, values, syncDscToSheet]);
+  }, [isDscLetter, hasUserEditedDsc, values, engine.fields, syncDscToSheet]);
 
   const handleReset = () => {
     const freshDefaults = buildDefaults();
