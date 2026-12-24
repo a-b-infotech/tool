@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
   ChevronDown,
   ChevronRight,
+  CloudUpload,
   Copy,
   Download,
   FileText,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { resolveToolEngine } from '../data/documentEngine';
 import type { FirmProfile, KitDefinition, ToolItem } from '../types/tools';
+import { isCloudSheetConfigured, saveDscLetterToSheet } from '../utils/auth';
 import {
   documentToPlainText,
   exportToDocx,
@@ -20,6 +22,10 @@ import {
   slugToFilename,
 } from '../utils/documentExport';
 import { DocumentPreview } from './DocumentPreview';
+
+function newDscSubmissionId(): string {
+  return `dsc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
 
 interface DocumentWorkspaceProps {
   kit: KitDefinition;
@@ -42,15 +48,101 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     return map;
   };
 
+  const isDscLetter = kit.id === 'dsc-authorize-kit';
   const [values, setValues] = useState<Record<string, string>>(buildDefaults);
+  const [submissionId, setSubmissionId] = useState<string>(newDscSubmissionId);
   const [copied, setCopied] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
+  const [sheetStatus, setSheetStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [sheetMessage, setSheetMessage] = useState<string>('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  const initialDefaultsRef = useRef<Record<string, string>>(buildDefaults());
+  const lastSavedDigestRef = useRef<string>('');
+  const submissionIdRef = useRef<string>(submissionId);
+  submissionIdRef.current = submissionId;
+
   useEffect(() => {
-    setValues(buildDefaults());
+    const freshDefaults = buildDefaults();
+    initialDefaultsRef.current = freshDefaults;
+    lastSavedDigestRef.current = '';
+    setValues(freshDefaults);
+    setSubmissionId(newDscSubmissionId());
+    setSheetStatus('idle');
+    setSheetMessage('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug, firmProfile, isLoggedIn]);
+
+  const fieldLabelsMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const f of engine.fields) map[f.key] = f.label;
+    return map;
+  }, [engine.fields]);
+
+  const hasUserEditedDsc = useMemo(() => {
+    if (!isDscLetter) return false;
+    const init = initialDefaultsRef.current;
+    return engine.fields.some((f) => {
+      const curVal = String(values[f.key] ?? '').trim();
+      const baseVal = String(init[f.key] ?? '').trim();
+      return curVal !== baseVal;
+    });
+  }, [isDscLetter, engine.fields, values]);
+
+  const syncDscToSheet = useCallback(
+    async (triggerAction: string, currentValues: Record<string, string>) => {
+      if (!isDscLetter || !isCloudSheetConfigured()) return;
+      const digest = JSON.stringify(currentValues);
+      if (triggerAction === 'Auto Save' && digest === lastSavedDigestRef.current) {
+        return;
+      }
+      setSheetStatus('saving');
+      setSheetMessage('Saving to DSC_Letters sheet...');
+      try {
+        await saveDscLetterToSheet({
+          submissionId: submissionIdRef.current,
+          toolSlug: tool.slug,
+          toolName: tool.name,
+          triggerAction,
+          values: currentValues,
+          fieldLabels: fieldLabelsMap,
+        });
+        lastSavedDigestRef.current = digest;
+        setSheetStatus('saved');
+        setSheetMessage('Saved to Google Sheet (DSC_Letters)');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to save to Sheet';
+        setSheetStatus('error');
+        setSheetMessage(
+          msg === 'Unsupported action.'
+            ? 'Deploy New version of Code.gs in Apps Script to enable DSC_Letters saving.'
+            : msg
+        );
+      }
+    },
+    [isDscLetter, tool.slug, tool.name, fieldLabelsMap]
+  );
+
+  // Auto-save to DSC_Letters tab after user pauses typing (~2 seconds)
+  useEffect(() => {
+    if (!isDscLetter || !hasUserEditedDsc || !isCloudSheetConfigured()) return;
+    const digest = JSON.stringify(values);
+    if (digest === lastSavedDigestRef.current) return;
+    const timer = window.setTimeout(() => {
+      void syncDscToSheet('Auto Save', values);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [isDscLetter, hasUserEditedDsc, values, syncDscToSheet]);
+
+  const handleReset = () => {
+    const freshDefaults = buildDefaults();
+    initialDefaultsRef.current = freshDefaults;
+    lastSavedDigestRef.current = '';
+    setValues(freshDefaults);
+    setSubmissionId(newDscSubmissionId());
+    setSheetStatus('idle');
+    setSheetMessage('');
+  };
 
   const applySavedFirm = (includeEntity = false) => {
     setValues((prev) => ({
@@ -91,11 +183,18 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     await navigator.clipboard.writeText(documentToPlainText(generatedDoc));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    if (isDscLetter) void syncDscToSheet('Copy Text', values);
+  };
+
+  const handlePrint = () => {
+    if (isDscLetter) void syncDscToSheet('Print', values);
+    window.print();
   };
 
   const handleDownloadWord = async () => {
     setExportingWord(true);
     try {
+      if (isDscLetter) void syncDscToSheet('Download Word', values);
       await exportToDocx(generatedDoc, slugToFilename(tool.name, 'docx'));
     } finally {
       setExportingWord(false);
@@ -103,6 +202,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   };
 
   const handleDownloadPdf = () => {
+    if (isDscLetter) void syncDscToSheet('Download PDF', values);
     exportToPdf(generatedDoc, slugToFilename(tool.name, 'pdf'));
   };
 
@@ -205,7 +305,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Check className="h-4 w-4 text-emerald-600" />
-              Your client’s data is not stored
+              {isDscLetter
+                ? 'Filled DSC data auto-saves to Google Sheet (DSC_Letters)'
+                : 'Your client’s data is not stored'}
             </span>
           </div>
 
@@ -275,14 +377,52 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => setValues(buildDefaults())}
+                  onClick={handleReset}
                   className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
-                  title="Reset to sample data"
+                  title={isDscLetter ? 'Clear form & start a new DSC entry' : 'Reset to sample data'}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
+                  {isDscLetter && <span>New</span>}
                 </button>
               </div>
             </div>
+
+            {isDscLetter && isCloudSheetConfigured() && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <CloudUpload
+                    className={`h-4 w-4 ${
+                      sheetStatus === 'saved'
+                        ? 'text-emerald-600'
+                        : sheetStatus === 'saving'
+                        ? 'animate-pulse text-indigo-700'
+                        : sheetStatus === 'error'
+                        ? 'text-rose-600'
+                        : 'text-slate-400'
+                    }`}
+                  />
+                  <span
+                    className={
+                      sheetStatus === 'error'
+                        ? 'font-medium text-rose-700'
+                        : sheetStatus === 'saved'
+                        ? 'font-medium text-emerald-700'
+                        : 'text-slate-600'
+                    }
+                  >
+                    {sheetMessage || 'Any filled DSC data auto-saves to DSC_Letters sheet'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void syncDscToSheet('Save to Sheet', values)}
+                  disabled={sheetStatus === 'saving'}
+                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100 disabled:opacity-60"
+                >
+                  {sheetStatus === 'saving' ? 'Saving...' : 'Save to Sheet'}
+                </button>
+              </div>
+            )}
 
             {renderFieldGroup('Client / Entity Details', clientFields)}
             {renderFieldGroup('Document Particulars', specificFields)}
@@ -307,7 +447,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrint}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <Printer className="h-3.5 w-3.5" />

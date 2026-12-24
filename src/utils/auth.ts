@@ -469,3 +469,74 @@ export async function adminDeleteUser(id: string): Promise<void> {
     id,
   });
 }
+
+// ==================== DSC LETTERS GOOGLE SHEET API ====================
+export interface DscLetterSubmissionRecord {
+  submissionId: string;
+  submittedAt: string;
+  toolSlug: string;
+  toolName: string;
+  triggerAction: string;
+  accountUserEmail: string;
+  accountUserName: string;
+  firmOrOrgName: string;
+  applicantName: string;
+  applicantPhone: string;
+  applicantEmail: string;
+  applicantPanOrId: string;
+  authorizingPerson: string;
+  partner2Details: string;
+  gstinFrn: string;
+  place: string;
+  documentDate: string;
+  address: string;
+  allFieldsSummary: string;
+  allFieldsJson: string;
+}
+
+export async function saveDscLetterToSheet(input: {
+  submissionId: string;
+  toolSlug: string;
+  toolName: string;
+  triggerAction: string;
+  values: Record<string, string>;
+  fieldLabels: Record<string, string>;
+}): Promise<{ submissionId: string; submittedAt: string; sheetName?: string }> {
+  const curUser = getCurrentUser();
+  const resp = await callSheetApi<{
+    submissionId: string;
+    submittedAt: string;
+    sheetName?: string;
+  }>({
+    action: 'saveDscLetter',
+    submissionId: input.submissionId,
+    toolSlug: input.toolSlug,
+    toolName: input.toolName,
+    triggerAction: input.triggerAction,
+    accountUserEmail: curUser?.email || 'Guest',
+    accountUserName: curUser?.fullName || 'Guest',
+    values: input.values,
+    fieldLabels: input.fieldLabels,
+  });
+  return resp;
+}
+
+export async function adminListDscLetters(): Promise<DscLetterSubmissionRecord[]> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  const resp = await callSheetApi<{ records: DscLetterSubmissionRecord[] }>({
+    action: 'adminListDscLetters',
+    sessionToken: cur.sessionToken,
+  });
+  return resp.records || [];
+}
+
+export async function adminDeleteDscLetter(submissionId: string): Promise<void> {
+  const cur = getActiveSession();
+  if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
+  await callSheetApi({
+    action: 'adminDeleteDscLetter',
+    sessionToken: cur.sessionToken,
+    submissionId,
+  });
+}

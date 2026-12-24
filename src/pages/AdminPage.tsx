@@ -15,11 +15,14 @@ import {
   X,
 } from 'lucide-react';
 import {
+  adminDeleteDscLetter,
   adminDeleteUser,
   adminInsertUser,
+  adminListDscLetters,
   adminListUsers,
   adminUpdateUser,
   isAdminUser,
+  type DscLetterSubmissionRecord,
   type UserAccount,
 } from '../utils/auth';
 
@@ -69,10 +72,16 @@ const EMPTY_FORM: UserFormState = {
 };
 
 export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) => {
+  const [activeTab, setActiveTab] = useState<'users' | 'dsc'>('users');
   const [rows, setRows] = useState<UserAccount[]>([]);
+  const [dscRows, setDscRows] = useState<DscLetterSubmissionRecord[]>([]);
+  const [selectedDsc, setSelectedDsc] = useState<DscLetterSubmissionRecord | null>(null);
   const [loading, setLoading] = useState(false);
+  const [dscLoading, setDscLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dscError, setDscError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [dscSearch, setDscSearch] = useState('');
   const [modalMode, setModalMode] = useState<'insert' | 'edit' | null>(null);
   const [form, setForm] = useState<UserFormState>(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(true);
@@ -100,9 +109,51 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
     }
   }, [allowed, onSessionExpired]);
 
+  const fetchDscRows = useCallback(async () => {
+    if (!allowed) return;
+    setDscLoading(true);
+    setDscError(null);
+    try {
+      const list = await adminListDscLetters();
+      setDscRows(list);
+    } catch (err) {
+      const e = err as Error & { code?: string };
+      if (e.code === 'SESSION_EXPIRED') {
+        onSessionExpired();
+        return;
+      }
+      const msg = e.message || 'Failed to load DSC Letters from Google Sheet.';
+      setDscError(
+        msg === 'Unsupported action.'
+          ? 'Please deploy a New version of google-apps-script/Code.gs in Google Apps Script to enable the DSC_Letters sheet tab.'
+          : msg
+      );
+    } finally {
+      setDscLoading(false);
+    }
+  }, [allowed, onSessionExpired]);
+
   useEffect(() => {
     void fetchRows();
-  }, [fetchRows]);
+    void fetchDscRows();
+  }, [fetchRows, fetchDscRows]);
+
+  const filteredDsc = useMemo(() => {
+    const q = dscSearch.trim().toLowerCase();
+    if (!q) return dscRows;
+    return dscRows.filter(
+      (r) =>
+        r.toolName.toLowerCase().includes(q) ||
+        r.firmOrOrgName.toLowerCase().includes(q) ||
+        r.applicantName.toLowerCase().includes(q) ||
+        r.applicantPhone.toLowerCase().includes(q) ||
+        r.applicantEmail.toLowerCase().includes(q) ||
+        r.applicantPanOrId.toLowerCase().includes(q) ||
+        r.partner2Details.toLowerCase().includes(q) ||
+        r.accountUserEmail.toLowerCase().includes(q) ||
+        r.allFieldsSummary.toLowerCase().includes(q)
+    );
+  }, [dscRows, dscSearch]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -250,6 +301,86 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
     }
   };
 
+  const handleDeleteDsc = async (row: DscLetterSubmissionRecord) => {
+    if (!window.confirm(`Delete DSC submission "${row.submissionId}" (${row.firmOrOrgName || row.applicantName || row.toolName}) from Google Sheet?`)) {
+      return;
+    }
+    setDscError(null);
+    try {
+      await adminDeleteDscLetter(row.submissionId);
+      await fetchDscRows();
+    } catch (err) {
+      const e = err as Error & { code?: string };
+      if (e.code === 'SESSION_EXPIRED') {
+        onSessionExpired();
+        return;
+      }
+      setDscError(e.message || 'Delete failed.');
+    }
+  };
+
+  const handleExportDscCsv = () => {
+    const headers = [
+      'SubmissionID',
+      'SubmittedAt',
+      'ToolSlug',
+      'ToolName',
+      'TriggerAction',
+      'AccountUserEmail',
+      'AccountUserName',
+      'FirmOrOrgName',
+      'ApplicantName',
+      'ApplicantPhone',
+      'ApplicantEmail',
+      'ApplicantPANOrID',
+      'AuthorizingPerson',
+      'Partner2Details',
+      'GSTIN_FRN',
+      'Place',
+      'DocumentDate',
+      'Address',
+      'AllFieldsSummary',
+      'AllFieldsJSON',
+    ];
+    const csv = [
+      headers,
+      ...dscRows.map((r) => [
+        r.submissionId,
+        r.submittedAt,
+        r.toolSlug,
+        r.toolName,
+        r.triggerAction,
+        r.accountUserEmail,
+        r.accountUserName,
+        r.firmOrOrgName,
+        r.applicantName,
+        r.applicantPhone,
+        r.applicantEmail,
+        r.applicantPanOrId,
+        r.authorizingPerson,
+        r.partner2Details,
+        r.gstinFrn,
+        r.place,
+        r.documentDate,
+        r.address,
+        r.allFieldsSummary,
+        r.allFieldsJson,
+      ]),
+    ]
+      .map((line) => line.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'abinfotooldata-dsc-letters.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'ID',
@@ -336,37 +467,285 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
             Admin Panel · Live Google Sheet Data
           </span>
           <h1 className="mt-2 font-display text-2xl font-semibold text-slate-900 sm:text-3xl">
-            Users &amp; Firm Records (abinfotooldata)
+            {activeTab === 'users'
+              ? 'Users & Firm Records (abinfotooldata)'
+              : 'DSC Letter Submissions (DSC_Letters Sheet)'}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void fetchRows()}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Export Excel (.csv)
-          </button>
-          <button
-            type="button"
-            onClick={openInsert}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
-          >
-            <Plus className="h-4 w-4" />
-            Insert New User
-          </button>
+          {activeTab === 'users' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void fetchRows()}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Export Users (.csv)
+              </button>
+              <button
+                type="button"
+                onClick={openInsert}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+              >
+                <Plus className="h-4 w-4" />
+                Insert New User
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => void fetchDscRows()}
+                disabled={dscLoading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${dscLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={handleExportDscCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Export DSC Letters (.csv)
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {/* Sheet Tabs */}
+      <div className="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'users'
+              ? 'bg-indigo-900 text-white shadow-sm'
+              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          Users Sheet ({rows.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('dsc')}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            activeTab === 'dsc'
+              ? 'bg-indigo-900 text-white shadow-sm'
+              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          DSC Letters Sheet ({dscRows.length})
+        </button>
+      </div>
+
+      {activeTab === 'dsc' ? (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">Total DSC Submissions</p>
+              <p className="mt-1 font-display text-2xl font-semibold text-slate-900">{dscRows.length}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">Guest / Logged-in</p>
+              <p className="mt-1 font-display text-sm font-semibold text-indigo-900">
+                {dscRows.filter((r) => r.accountUserEmail === 'Guest').length} Guest ·{' '}
+                {dscRows.filter((r) => r.accountUserEmail !== 'Guest').length} Member
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-500">Search DSC Submissions</label>
+              <div className="relative mt-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={dscSearch}
+                  onChange={(e) => setDscSearch(e.target.value)}
+                  placeholder="Search by letter type, firm, applicant, phone, PAN, Partner 2..."
+                  className="w-full rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-sm focus:border-indigo-700 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {dscError && (
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              {dscError}
+            </div>
+          )}
+
+          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Date &amp; Action</th>
+                    <th className="px-4 py-3">DSC Letter Format</th>
+                    <th className="px-4 py-3">Organization &amp; Applicant</th>
+                    <th className="px-4 py-3">Partner 2 / Auth Signatory</th>
+                    <th className="px-4 py-3">Submitted By</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {dscLoading && dscRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                        Loading DSC Letters from Google Sheet...
+                      </td>
+                    </tr>
+                  ) : filteredDsc.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                        No DSC letter submissions recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredDsc.map((row) => (
+                      <tr key={row.submissionId} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 align-top text-slate-600">
+                          <p className="font-medium text-slate-900">
+                            {row.submittedAt ? new Date(row.submittedAt).toLocaleString() : '—'}
+                          </p>
+                          <span className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
+                            {row.triggerAction || 'Saved'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <p className="font-semibold text-slate-900">{row.toolName || row.toolSlug}</p>
+                          <p className="font-mono text-[10px] text-slate-400">{row.submissionId}</p>
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <p className="font-semibold text-slate-900">{row.firmOrOrgName || '—'}</p>
+                          <p className="text-slate-700">
+                            {row.applicantName || '—'} {row.applicantPanOrId ? `· ${row.applicantPanOrId}` : ''}
+                          </p>
+                          <p className="text-slate-500">
+                            {row.applicantPhone || '—'} {row.applicantEmail ? `· ${row.applicantEmail}` : ''}
+                          </p>
+                        </td>
+                        <td className="max-w-xs px-4 py-3 align-top">
+                          <p className="text-slate-800">{row.authorizingPerson || '—'}</p>
+                          {row.partner2Details && (
+                            <p className="mt-0.5 truncate text-slate-500" title={row.partner2Details}>
+                              P2: {row.partner2Details}
+                            </p>
+                          )}
+                          {row.place && <p className="text-slate-400">Place: {row.place}</p>}
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <p className="font-medium text-slate-800">{row.accountUserName || 'Guest'}</p>
+                          <p className="text-slate-500">{row.accountUserEmail || 'Guest'}</p>
+                        </td>
+                        <td className="px-4 py-3 align-top text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDsc(row)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-50"
+                            >
+                              <Eye className="h-3 w-3" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteDsc(row)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {selectedDsc && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+              <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-slate-900">
+                      {selectedDsc.toolName || selectedDsc.toolSlug}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      ID: {selectedDsc.submissionId} · Saved:{' '}
+                      {selectedDsc.submittedAt ? new Date(selectedDsc.submittedAt).toLocaleString() : '—'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDsc(null)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="space-y-3 p-6 text-xs">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="font-semibold text-slate-600">Firm / Org</p>
+                      <p className="mt-0.5 text-slate-900">{selectedDsc.firmOrOrgName || '—'}</p>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="font-semibold text-slate-600">Applicant &amp; PAN/ID</p>
+                      <p className="mt-0.5 text-slate-900">
+                        {selectedDsc.applicantName || '—'} ({selectedDsc.applicantPanOrId || '—'})
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="font-semibold text-slate-600">Phone &amp; Email</p>
+                      <p className="mt-0.5 text-slate-900">
+                        {selectedDsc.applicantPhone || '—'} · {selectedDsc.applicantEmail || '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="font-semibold text-slate-600">Authorizing / Partner 2</p>
+                      <p className="mt-0.5 text-slate-900">{selectedDsc.authorizingPerson || '—'}</p>
+                      {selectedDsc.partner2Details && (
+                        <p className="mt-1 text-slate-700">{selectedDsc.partner2Details}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 p-3">
+                    <p className="font-semibold text-slate-700">All Filled Fields</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-slate-700">
+                      {selectedDsc.allFieldsSummary || '—'}
+                    </p>
+                  </div>
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDsc(null)}
+                      className="rounded-lg bg-indigo-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
 
       {/* Summary & Search */}
       <div className="mt-6 grid gap-4 sm:grid-cols-4">
@@ -775,6 +1154,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
