@@ -194,17 +194,59 @@ async function decryptTransportPassword(val: string): Promise<string> {
   return new TextDecoder().decode(plain);
 }
 
-async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
-  const endpoint = getSheetEndpoint();
-  if (!endpoint) {
-    throw new Error('Google Sheet backend is not configured.');
+const CLIENT_WRITE_ACTIONS = new Set([
+  'signup',
+  'updateProfile',
+  'saveDscLetter',
+  'adminInsertUser',
+  'adminUpdateUser',
+  'adminDeleteUser',
+  'adminInsertDscLetter',
+  'adminUpdateDscLetter',
+  'adminDeleteDscLetter',
+]);
+
+let writeQueuePromise: Promise<unknown> = Promise.resolve();
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableSheetMessage(msg: string): boolean {
+  const low = msg.toLowerCase();
+  return (
+    low.includes('failed to fetch') ||
+    low.includes('networkerror') ||
+    low.includes('load failed') ||
+    low.includes('obtain lock') ||
+    low.includes('lock timeout') ||
+    low.includes('service invoked too many times') ||
+    low.includes('exceeded maximum execution time') ||
+    low.includes('server error (http 429)') ||
+    low.includes('server error (http 500)') ||
+    low.includes('server error (http 502)') ||
+    low.includes('server error (http 503)') ||
+    low.includes('server error (http 504)') ||
+    low.includes('unexpected response from google sheet endpoint')
+  );
+}
+
+async function fetchSheetOnce<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 25000) : null;
+  let res: Response;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
   }
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
-  });
+
   if (!res.ok) {
     throw new Error(`Authentication server error (HTTP ${res.status}).`);
   }
@@ -223,13 +265,54 @@ async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
     const msg = isOldScriptMismatch
       ? 'Google Apps Script needs New version deployment: copy google-apps-script/Code.gs into Extensions -> Apps Script and click Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.'
       : rawMsg;
-    const err = new Error(msg) as Error & {
-      code?: string;
-    };
+    const err = new Error(msg) as Error & { code?: string };
     err.code = json.code;
     throw err;
   }
   return json;
+}
+
+async function executeSheetWithRetry<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
+  const maxAttempts = 3;
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fetchSheetOnce<T>(endpoint, payload);
+    } catch (err) {
+      lastErr = err;
+      const e = err as Error & { code?: string; name?: string };
+      if (e.code === 'SESSION_EXPIRED') throw err;
+      const msg = e?.message || '';
+      const retryable =
+        err instanceof TypeError || e?.name === 'AbortError' || isRetryableSheetMessage(msg);
+      if (!retryable || attempt === maxAttempts) {
+        if (e?.name === 'AbortError') {
+          throw new Error('Google Sheet request timed out. Please try again in a moment.');
+        }
+        throw err;
+      }
+      const jitter = Math.floor(Math.random() * 350);
+      await sleepMs(attempt * 800 + jitter);
+    }
+  }
+  throw lastErr;
+}
+
+async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
+  const endpoint = getSheetEndpoint();
+  if (!endpoint) {
+    throw new Error('Google Sheet backend is not configured.');
+  }
+  const action = String(payload.action || '');
+  if (CLIENT_WRITE_ACTIONS.has(action)) {
+    const queued = writeQueuePromise.then(
+      () => executeSheetWithRetry<T>(endpoint, payload),
+      () => executeSheetWithRetry<T>(endpoint, payload)
+    );
+    writeQueuePromise = queued.catch(() => undefined);
+    return queued;
+  }
+  return executeSheetWithRetry<T>(endpoint, payload);
 }
 
 export function getActiveSession(): ActiveSession | null {

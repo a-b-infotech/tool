@@ -91,8 +91,8 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
       if (isDummyDscSubmission(currentValues, initialDefaultsRef.current, engine.fields)) {
         return;
       }
-      const digest = JSON.stringify(currentValues);
-      if (triggerAction === 'Auto Save' && digest === lastSavedDigestRef.current) {
+      const digest = JSON.stringify({ triggerAction, currentValues });
+      if (digest === lastSavedDigestRef.current) {
         return;
       }
       try {
@@ -112,15 +112,15 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     [isDscLetter, engine.fields, tool.slug, tool.name, fieldLabelsMap]
   );
 
-  // Silent auto-save to DSC_Letters tab after user pauses typing (~2 seconds)
+  // Silent auto-save to DSC_Letters tab after user pauses typing (~6 seconds) to avoid burst throttling
   useEffect(() => {
     if (!isDscLetter || !hasUserEditedDsc || !isCloudSheetConfigured()) return;
     if (isDummyDscSubmission(values, initialDefaultsRef.current, engine.fields)) return;
-    const digest = JSON.stringify(values);
+    const digest = JSON.stringify({ triggerAction: 'Auto Save', currentValues: values });
     if (digest === lastSavedDigestRef.current) return;
     const timer = window.setTimeout(() => {
       void syncDscToSheet('Auto Save', values);
-    }, 2000);
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [isDscLetter, hasUserEditedDsc, values, engine.fields, syncDscToSheet]);
 

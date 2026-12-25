@@ -163,8 +163,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
   }, [allowed, onSessionExpired]);
 
   useEffect(() => {
-    void fetchRows();
-    void fetchDscRows();
+    let cancelled = false;
+    (async () => {
+      await fetchRows();
+      if (!cancelled) {
+        await fetchDscRows();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [fetchRows, fetchDscRows]);
 
   const filteredDsc = useMemo(() => {
