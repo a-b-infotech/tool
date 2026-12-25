@@ -50,11 +50,12 @@ export function resolveToolEngine(tool: ToolItem, firm: FirmProfile): ResolvedTo
   }
 
   // Fallback safe engine
+  const b = (v: string | undefined, line = '________________________') => String(v || '').trim() || line;
   return {
     fields: [
-      { key: 'entityName', label: 'Client / Entity Name', defaultValue: 'Lakshmi Textiles Private Limited', section: 'client' },
-      { key: 'details', label: 'Document Particulars', type: 'textarea', defaultValue: `Standard particulars for ${tool.name}`, section: 'specific' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'entityName', label: 'Client / Entity Name', placeholder: 'Enter Client / Entity Name (e.g., M/s. XYZ / Mr. XYZ)', defaultValue: '', section: 'client' },
+      { key: 'details', label: 'Document Particulars', type: 'textarea', placeholder: `Enter particulars for ${tool.name}`, defaultValue: '', section: 'specific' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: tool.summary,
@@ -66,15 +67,15 @@ export function resolveToolEngine(tool: ToolItem, firm: FirmProfile): ResolvedTo
     },
     render: (v) => ({
       title: tool.name.toUpperCase(),
-      dateLine: `Date: ${v.docDate}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
-        { type: 'paragraph', text: `Prepared for ${v.entityName}.` },
-        { type: 'paragraph', text: v.details },
+        { type: 'paragraph', text: `Prepared for ${b(v.entityName)}.` },
+        { type: 'paragraph', text: b(v.details, 'Particulars: __________________________________________________') },
       ],
       signatureBlock: {
         rightTitle: 'Authorised Signatory',
-        rightLines: [firm.memberName],
-        date: v.docDate,
+        rightLines: [b(firm.memberName)],
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   };

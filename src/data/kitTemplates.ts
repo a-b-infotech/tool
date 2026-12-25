@@ -6,34 +6,39 @@ export interface KitTemplateSpec {
   render: (v: Record<string, string>, firm: FirmProfile) => GeneratedDocument;
 }
 
+const b = (val: string | undefined, line = '________________________'): string => {
+  const t = String(val || '').trim();
+  return t || line;
+};
+
 const commonFirmFields = (firm: FirmProfile): FieldDef[] => [
-  { key: 'firmName', label: 'CA Firm Name', defaultValue: firm.firmName, section: 'firm' },
-  { key: 'frn', label: 'Firm Registration No. (FRN)', defaultValue: firm.frn, section: 'firm' },
-  { key: 'memberName', label: 'Signing CA Name', defaultValue: firm.memberName, section: 'firm' },
-  { key: 'membershipNo', label: 'ICAI Membership No.', defaultValue: firm.membershipNo, section: 'firm' },
-  { key: 'designation', label: 'Designation', defaultValue: firm.designation, section: 'firm' },
-  { key: 'firmAddress', label: 'Firm Address', defaultValue: firm.address, section: 'firm' },
-  { key: 'firmEmail', label: 'Firm Email', defaultValue: firm.email, section: 'firm' },
-  { key: 'place', label: 'Place', defaultValue: firm.city, section: 'firm' },
-  { key: 'docDate', label: 'Document Date', defaultValue: '23rd December, 2026', section: 'firm' },
+  { key: 'firmName', label: 'CA Firm Name', placeholder: 'Enter CA Firm Name', defaultValue: firm.firmName, section: 'firm' },
+  { key: 'frn', label: 'Firm Registration No. (FRN)', placeholder: 'Enter FRN', defaultValue: firm.frn, section: 'firm' },
+  { key: 'memberName', label: 'Signing CA Name', placeholder: 'Enter Signing CA Name', defaultValue: firm.memberName, section: 'firm' },
+  { key: 'membershipNo', label: 'ICAI Membership No.', placeholder: 'Enter ICAI Membership No.', defaultValue: firm.membershipNo, section: 'firm' },
+  { key: 'designation', label: 'Designation', placeholder: 'Partner / Proprietor', defaultValue: firm.designation, section: 'firm' },
+  { key: 'firmAddress', label: 'Firm Address', placeholder: 'Enter Firm Address', defaultValue: firm.address, section: 'firm' },
+  { key: 'firmEmail', label: 'Firm Email', placeholder: 'Enter Firm Email', defaultValue: firm.email, section: 'firm' },
+  { key: 'place', label: 'Place', placeholder: 'Enter Place / City', defaultValue: firm.city, section: 'firm' },
+  { key: 'docDate', label: 'Document Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
 ];
 
 export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
   // ==================== PARTNERSHIP FIRM KIT (7) ====================
   'partnership-deed': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'businessNature', label: 'Nature of Business', defaultValue: 'Trading and distribution of industrial hardware, electrical supplies, and allied goods', section: 'client' },
-      { key: 'principalPlace', label: 'Principal Place of Business', defaultValue: 'No. 45, Mount Road, Guindy, Chennai – 600032, Tamil Nadu', section: 'client' },
-      { key: 'commencementDate', label: 'Commencement Date', defaultValue: '1st April, 2026', section: 'specific' },
-      { key: 'partner1', label: 'First Partner (Name & Father/Spouse & Address)', type: 'textarea', defaultValue: 'Shri Arjun Sharma, S/o Shri Ramesh Sharma, aged 38 years, residing at 14, Adyar Bridge Road, Chennai – 600020', section: 'specific' },
-      { key: 'partner2', label: 'Second Partner (Name & Father/Spouse & Address)', type: 'textarea', defaultValue: 'Smt. Priya Nair, W/o Shri Karthik Nair, aged 35 years, residing at 22, Besant Nagar 4th Avenue, Chennai – 600090', section: 'specific' },
-      { key: 'totalCapital', label: 'Total Initial Capital (₹)', defaultValue: '₹ 10,00,000 (Rupees Ten Lakhs only)', section: 'specific' },
-      { key: 'capitalRatio', label: 'Capital & Profit Sharing Ratio', defaultValue: '50% : 50% equally between the First Partner and Second Partner', section: 'specific' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'businessNature', label: 'Nature of Business', placeholder: 'Enter nature of business activity', defaultValue: '', section: 'client' },
+      { key: 'principalPlace', label: 'Principal Place of Business', placeholder: 'Enter complete firm office address with PIN code', defaultValue: '', section: 'client' },
+      { key: 'commencementDate', label: 'Commencement Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'partner1', label: 'First Partner (Name & Father/Spouse & Address)', type: 'textarea', placeholder: 'Mr./Ms. XYZ, S/o / W/o ..., aged __ years, residing at ...', defaultValue: '', section: 'specific' },
+      { key: 'partner2', label: 'Second Partner (Name & Father/Spouse & Address)', type: 'textarea', placeholder: 'Mr./Ms. ABC, S/o / W/o ..., aged __ years, residing at ...', defaultValue: '', section: 'specific' },
+      { key: 'totalCapital', label: 'Total Initial Capital (₹)', placeholder: 'e.g., Rs. 10,00,000 (Rupees Ten Lakhs only)', defaultValue: '', section: 'specific' },
+      { key: 'capitalRatio', label: 'Capital & Profit Sharing Ratio', placeholder: 'e.g., 50% : 50% equally', defaultValue: '50% : 50% equally between the First Partner and Second Partner', section: 'specific' },
       { key: 'interestRate', label: 'Interest on Capital (% p.a., Sec. 40(b))', defaultValue: '12% per annum simple interest', section: 'specific' },
       { key: 'remunerationClause', label: 'Working Partner Remuneration', defaultValue: 'As permissible under Section 40(b)(v) of the Income-tax Act, 1961 on book profit', section: 'specific' },
-      { key: 'executionPlace', label: 'Place of Execution', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date of Execution', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'executionPlace', label: 'Place of Execution', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date of Execution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'A Partnership Deed is the foundational written agreement governing the rights, duties, capital contribution, profit-sharing ratio, interest on capital, and working partner remuneration under the Indian Partnership Act, 1932 and Section 40(b) of the Income-tax Act, 1961.',
@@ -49,33 +54,33 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'DEED OF PARTNERSHIP',
       subtitle: 'Executed under the Indian Partnership Act, 1932',
-      dateLine: `Executed at ${v.executionPlace} on ${v.docDate}`,
+      dateLine: `Executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `THIS DEED OF PARTNERSHIP is made and executed at ${v.executionPlace} on this ${v.docDate}, BETWEEN:`,
+          text: `THIS DEED OF PARTNERSHIP is made and executed at ${b(v.executionPlace, '____________')} on this ${b(v.docDate, '____/____/________')}, BETWEEN:`,
         },
         {
           type: 'bullet',
           items: [
-            `${v.partner1} (hereinafter referred to as the "FIRST PARTNER", which expression shall unless repugnant to the context include his/her heirs, executors, and legal representatives) of the ONE PART; AND`,
-            `${v.partner2} (hereinafter referred to as the "SECOND PARTNER", which expression shall unless repugnant to the context include his/her heirs, executors, and legal representatives) of the OTHER PART.`,
+            `${b(v.partner1)} (hereinafter referred to as the "FIRST PARTNER", which expression shall unless repugnant to the context include his/her heirs, executors, and legal representatives) of the ONE PART; AND`,
+            `${b(v.partner2)} (hereinafter referred to as the "SECOND PARTNER", which expression shall unless repugnant to the context include his/her heirs, executors, and legal representatives) of the OTHER PART.`,
           ],
         },
         { type: 'heading', text: '1. Name, Business & Commencement' },
         {
           type: 'paragraph',
-          text: `The Parties hereby agree to carry on business in partnership under the name and style of "${v.firmEntityName}" with effect from ${v.commencementDate}. The principal place of business shall be at ${v.principalPlace}, or such other place(s) as the Partners may mutually decide. The business of the firm shall be ${v.businessNature}.`,
+          text: `The Parties hereby agree to carry on business in partnership under the name and style of "${b(v.firmEntityName)}" with effect from ${b(v.commencementDate, '____/____/________')}. The principal place of business shall be at ${b(v.principalPlace)}, or such other place(s) as the Partners may mutually decide. The business of the firm shall be ${b(v.businessNature)}.`,
         },
         { type: 'heading', text: '2. Capital & Profit-Sharing Ratio' },
         {
           type: 'paragraph',
-          text: `The initial capital of the Partnership Firm shall be ${v.totalCapital}, contributed by the Partners in the ratio of ${v.capitalRatio}. The net profits and losses of the business after deducting all expenses, interest, and remuneration shall be shared in the ratio of ${v.capitalRatio}.`,
+          text: `The initial capital of the Partnership Firm shall be ${b(v.totalCapital)}, contributed by the Partners in the ratio of ${b(v.capitalRatio)}. The net profits and losses of the business after deducting all expenses, interest, and remuneration shall be shared in the ratio of ${b(v.capitalRatio)}.`,
         },
         { type: 'heading', text: '3. Interest on Capital & Working Partner Remuneration (Sec. 40(b))' },
         {
           type: 'paragraph',
-          text: `Simple interest at the rate of ${v.interestRate} (or such lower rate as may be mutually agreed and within the limits prescribed under Section 40(b) of the Income-tax Act, 1961) shall be payable on the capital standing to the credit of each Partner. Working partners devoting time and attention to the business shall be entitled to remuneration ${v.remunerationClause}.`,
+          text: `Simple interest at the rate of ${b(v.interestRate)} (or such lower rate as may be mutually agreed and within the limits prescribed under Section 40(b) of the Income-tax Act, 1961) shall be payable on the capital standing to the credit of each Partner. Working partners devoting time and attention to the business shall be entitled to remuneration ${b(v.remunerationClause)}.`,
         },
         { type: 'heading', text: '4. Banking, Books of Account & Audit' },
         {
@@ -97,22 +102,22 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         leftLines: ['1. ___________________________ (Name & Address)', '2. ___________________________ (Name & Address)'],
         rightTitle: 'PARTNERS:',
         rightLines: ['1. ___________________________ (First Partner)', '2. ___________________________ (Second Partner)'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'partnership-reconstitution': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'originalDeedDate', label: 'Original Deed Date', defaultValue: '1st April, 2022', section: 'specific' },
-      { key: 'effectiveDate', label: 'Effective Date of Reconstitution', defaultValue: '1st January, 2027', section: 'specific' },
-      { key: 'changeSummary', label: 'Nature of Reconstitution', type: 'textarea', defaultValue: 'Admission of Shri Vikram Mehta as Incoming Partner and revision of profit-sharing ratio to 40% : 40% : 20%', section: 'specific' },
-      { key: 'continuingPartners', label: 'Continuing / Existing Partners', type: 'textarea', defaultValue: 'Shri Arjun Sharma & Smt. Priya Nair', section: 'specific' },
-      { key: 'incomingOrRetiring', label: 'Incoming / Retiring Partner Details', type: 'textarea', defaultValue: 'Shri Vikram Mehta, S/o Shri Suresh Mehta, residing at 8, Boat Club Road, Chennai – 600028', section: 'specific' },
-      { key: 'executionPlace', label: 'Place of Execution', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date of Execution', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'originalDeedDate', label: 'Original Deed Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'effectiveDate', label: 'Effective Date of Reconstitution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'changeSummary', label: 'Nature of Reconstitution', type: 'textarea', placeholder: 'Describe admission / retirement and revised profit-sharing ratio', defaultValue: '', section: 'specific' },
+      { key: 'continuingPartners', label: 'Continuing / Existing Partners', type: 'textarea', placeholder: 'Enter names of continuing partners (e.g., Mr. XYZ & Mrs. ABC)', defaultValue: '', section: 'specific' },
+      { key: 'incomingOrRetiring', label: 'Incoming / Retiring Partner Details', type: 'textarea', placeholder: 'Enter name, father/spouse name & address of incoming/retiring partner', defaultValue: '', section: 'specific' },
+      { key: 'executionPlace', label: 'Place of Execution', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date of Execution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'A Reconstitution Deed records changes in the constitution of a partnership firm—such as admission of a new partner, retirement of an existing partner, or alteration of profit-sharing ratios—while continuing the same firm without dissolution.',
@@ -127,26 +132,26 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'DEED OF RECONSTITUTION OF PARTNERSHIP',
       subtitle: 'Admission / Retirement & Continuation of Firm',
-      dateLine: `Executed at ${v.executionPlace} on ${v.docDate}`,
+      dateLine: `Executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `THIS DEED OF RECONSTITUTION is made at ${v.executionPlace} on ${v.docDate}, by and between the Continuing Partners (${v.continuingPartners}) and ${v.incomingOrRetiring}, in respect of the Partnership Firm "${v.firmEntityName}", originally constituted under Deed dated ${v.originalDeedDate}.`,
+          text: `THIS DEED OF RECONSTITUTION is made at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}, by and between the Continuing Partners (${b(v.continuingPartners)}) and ${b(v.incomingOrRetiring)}, in respect of the Partnership Firm "${b(v.firmEntityName)}", originally constituted under Deed dated ${b(v.originalDeedDate, '____/____/________')}.`,
         },
         { type: 'heading', text: '1. Effective Date & Change in Constitution' },
         {
           type: 'paragraph',
-          text: `With effect from ${v.effectiveDate}, the Partnership Firm stands reconstituted as follows: ${v.changeSummary}.`,
+          text: `With effect from ${b(v.effectiveDate, '____/____/________')}, the Partnership Firm stands reconstituted as follows: ${b(v.changeSummary)}.`,
         },
         { type: 'heading', text: '2. Continuity of Business, Assets & Liabilities' },
         {
           type: 'paragraph',
-          text: `The reconstituted Firm shall continue to carry on the existing business under the same name "${v.firmEntityName}" and shall take over all existing assets, goodwill, licences, GST registration, bank accounts, and liabilities as on ${v.effectiveDate}.`,
+          text: `The reconstituted Firm shall continue to carry on the existing business under the same name "${b(v.firmEntityName)}" and shall take over all existing assets, goodwill, licences, GST registration, bank accounts, and liabilities as on ${b(v.effectiveDate, '____/____/________')}.`,
         },
         { type: 'heading', text: '3. Ratification of Remaining Terms' },
         {
           type: 'paragraph',
-          text: `Save as expressly modified by this Deed of Reconstitution, all other terms and conditions of the original Partnership Deed dated ${v.originalDeedDate} shall remain unaltered and binding on all Partners.`,
+          text: `Save as expressly modified by this Deed of Reconstitution, all other terms and conditions of the original Partnership Deed dated ${b(v.originalDeedDate, '____/____/________')} shall remain unaltered and binding on all Partners.`,
         },
       ],
       signatureBlock: {
@@ -154,21 +159,21 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         leftLines: ['1. ___________________________', '2. ___________________________'],
         rightTitle: 'PARTNERS:',
         rightLines: ['Continuing Partner(s): ______________________', 'Incoming / Retiring Partner: ______________________'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'supplementary-deed': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'originalDeedDate', label: 'Principal Deed Date', defaultValue: '1st April, 2024', section: 'specific' },
-      { key: 'effectiveDate', label: 'Effective Date of Amendment', defaultValue: '1st April, 2026', section: 'specific' },
-      { key: 'amendmentClause', label: 'Clauses Being Amended / Added', type: 'textarea', defaultValue: 'Modification of Clause 5 (Working Partner Remuneration) and Clause 2 (Addition of new branch office at Coimbatore)', section: 'specific' },
-      { key: 'partnerNames', label: 'Names of Partners', defaultValue: 'Shri Arjun Sharma and Smt. Priya Nair', section: 'specific' },
-      { key: 'executionPlace', label: 'Place of Execution', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date of Execution', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'originalDeedDate', label: 'Principal Deed Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'effectiveDate', label: 'Effective Date of Amendment', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'amendmentClause', label: 'Clauses Being Amended / Added', type: 'textarea', placeholder: 'Describe clauses being amended / added (e.g., Remuneration / Branch Office)', defaultValue: '', section: 'specific' },
+      { key: 'partnerNames', label: 'Names of Partners', placeholder: 'Enter names of all partners (e.g., Mr. XYZ and Mrs. ABC)', defaultValue: '', section: 'specific' },
+      { key: 'executionPlace', label: 'Place of Execution', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date of Execution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'A Supplementary Partnership Deed amends specific clauses (remuneration, interest rate, business objects, or address) of an existing Partnership Deed without rewriting the entire deed.',
@@ -182,43 +187,43 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'SUPPLEMENTARY PARTNERSHIP DEED',
-      dateLine: `Executed at ${v.executionPlace} on ${v.docDate}`,
+      dateLine: `Executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `THIS SUPPLEMENTARY DEED is executed at ${v.executionPlace} on ${v.docDate} by and between ${v.partnerNames}, carrying on business in partnership under the name and style of "${v.firmEntityName}" pursuant to the Principal Partnership Deed dated ${v.originalDeedDate}.`,
+          text: `THIS SUPPLEMENTARY DEED is executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')} by and between ${b(v.partnerNames)}, carrying on business in partnership under the name and style of "${b(v.firmEntityName)}" pursuant to the Principal Partnership Deed dated ${b(v.originalDeedDate, '____/____/________')}.`,
         },
-        { type: 'heading', text: 'Amendments Effective From ' + v.effectiveDate },
+        { type: 'heading', text: 'Amendments Effective From ' + b(v.effectiveDate, '____/____/________') },
         {
           type: 'paragraph',
-          text: `The Partners have mutually agreed to amend and supplement the Principal Deed dated ${v.originalDeedDate} with effect from ${v.effectiveDate} as follows: ${v.amendmentClause}.`,
+          text: `The Partners have mutually agreed to amend and supplement the Principal Deed dated ${b(v.originalDeedDate, '____/____/________')} with effect from ${b(v.effectiveDate, '____/____/________')} as follows: ${b(v.amendmentClause)}.`,
         },
         { type: 'heading', text: 'Confirmation of Principal Deed' },
         {
           type: 'paragraph',
-          text: `All other clauses, covenants, and provisions contained in the Principal Partnership Deed dated ${v.originalDeedDate} shall continue in full force and effect and shall be read harmoniously with this Supplementary Deed.`,
+          text: `All other clauses, covenants, and provisions contained in the Principal Partnership Deed dated ${b(v.originalDeedDate, '____/____/________')} shall continue in full force and effect and shall be read harmoniously with this Supplementary Deed.`,
         },
       ],
       signatureBlock: {
         leftTitle: 'WITNESSES:',
         leftLines: ['1. ___________________________', '2. ___________________________'],
-        rightTitle: 'FOR ' + v.firmEntityName.toUpperCase(),
+        rightTitle: 'FOR ' + b(v.firmEntityName).toUpperCase(),
         rightLines: ['Partner 1: ______________________', 'Partner 2: ______________________'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'partners-authority-letter': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'firmAddress', label: 'Firm Address', defaultValue: 'No. 45, Mount Road, Guindy, Chennai – 600032', section: 'client' },
-      { key: 'authorisedPartner', label: 'Authorised Partner Name', defaultValue: 'Shri Arjun Sharma', section: 'specific' },
-      { key: 'purpose', label: 'Authority / Portal / Bank Purpose', type: 'textarea', defaultValue: 'Applying for GST Registration, signing e-way bills, operating current bank account, and representing the firm before Income Tax & GST authorities', section: 'specific' },
-      { key: 'allPartners', label: 'All Signing Partners', defaultValue: 'Shri Arjun Sharma, Smt. Priya Nair', section: 'specific' },
-      { key: 'executionPlace', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'firmAddress', label: 'Firm Address', placeholder: 'Enter complete firm office address with PIN code', defaultValue: '', section: 'client' },
+      { key: 'authorisedPartner', label: 'Authorised Partner Name', placeholder: 'Enter Authorised Partner Name (e.g., Mr. XYZ)', defaultValue: '', section: 'specific' },
+      { key: 'purpose', label: 'Authority / Portal / Bank Purpose', type: 'textarea', placeholder: 'e.g., GST Registration, bank operations, Income Tax & portal filings', defaultValue: 'Applying for GST Registration, signing e-way bills, operating current bank account, and representing the firm before Income Tax & GST authorities', section: 'specific' },
+      { key: 'allPartners', label: 'All Signing Partners', placeholder: 'Enter names of all signing partners', defaultValue: '', section: 'specific' },
+      { key: 'executionPlace', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Authorises one or more named partners as the Authorised Signatory for GST registration, bank operations, ICEGATE, Udyam, or tender submissions.',
@@ -232,42 +237,42 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'LETTER OF AUTHORISATION BY PARTNERS',
-      dateLine: `Date: ${v.docDate}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
       addresseeLines: ['To,', 'Whomsoever It May Concern / The Proper Officer (GST / Bank / Statutory Authority)'],
-      subject: `Authorisation of Partner for ${v.firmEntityName}`,
+      subject: `Authorisation of Partner for ${b(v.firmEntityName)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `We, the undersigned Partners of M/s. ${v.firmEntityName}, having our principal place of business at ${v.firmAddress}, do hereby jointly nominate, constitute and appoint ${v.authorisedPartner}, Partner of the Firm, as the Authorised Signatory of the Firm.`,
+          text: `We, the undersigned Partners of M/s. ${b(v.firmEntityName)}, having our principal place of business at ${b(v.firmAddress)}, do hereby jointly nominate, constitute and appoint ${b(v.authorisedPartner)}, Partner of the Firm, as the Authorised Signatory of the Firm.`,
         },
         {
           type: 'paragraph',
-          text: `The said Authorised Signatory is hereby empowered and authorised to act on behalf of the Firm for the following purposes: ${v.purpose}.`,
+          text: `The said Authorised Signatory is hereby empowered and authorised to act on behalf of the Firm for the following purposes: ${b(v.purpose)}.`,
         },
         {
           type: 'paragraph',
-          text: `All acts, deeds, applications, and documents signed and executed by ${v.authorisedPartner} in pursuance of this authority shall be valid and binding on the Firm and all its Partners (${v.allPartners}).`,
+          text: `All acts, deeds, applications, and documents signed and executed by ${b(v.authorisedPartner)} in pursuance of this authority shall be valid and binding on the Firm and all its Partners (${b(v.allPartners)}).`,
         },
       ],
       signatureBlock: {
-        rightTitle: `For ${v.firmEntityName}`,
+        rightTitle: `For ${b(v.firmEntityName)}`,
         rightLines: ['Partner 1: ______________________', 'Partner 2: ______________________'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'dissolution-deed': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'originalDeedDate', label: 'Original Deed Date', defaultValue: '1st April, 2021', section: 'specific' },
-      { key: 'dissolutionDate', label: 'Effective Date of Dissolution', defaultValue: '31st December, 2026', section: 'specific' },
-      { key: 'partners', label: 'Partners', defaultValue: 'Shri Arjun Sharma (First Partner) and Smt. Priya Nair (Second Partner)', section: 'specific' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'originalDeedDate', label: 'Original Deed Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'dissolutionDate', label: 'Effective Date of Dissolution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'partners', label: 'Partners', placeholder: 'e.g., Mr. XYZ (First Partner) and Mrs. ABC (Second Partner)', defaultValue: '', section: 'specific' },
       { key: 'settlementTerms', label: 'Asset & Liability Settlement Terms', type: 'textarea', defaultValue: 'All external liabilities have been discharged in full, bank accounts closed/marked for closure, and remaining net assets distributed equally in the profit-sharing ratio.', section: 'specific' },
-      { key: 'custodian', label: 'Custodian of Books & Records', defaultValue: 'Shri Arjun Sharma', section: 'specific' },
-      { key: 'executionPlace', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date of Execution', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'custodian', label: 'Custodian of Books & Records', placeholder: 'Enter Partner Name (e.g., Mr. XYZ)', defaultValue: '', section: 'specific' },
+      { key: 'executionPlace', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date of Execution', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'A Deed of Dissolution formally winds up a partnership firm by mutual consent under Section 40 of the Indian Partnership Act, 1932 and settles accounts under Section 48.',
@@ -281,26 +286,26 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'DEED OF DISSOLUTION OF PARTNERSHIP',
-      dateLine: `Executed at ${v.executionPlace} on ${v.docDate}`,
+      dateLine: `Executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `THIS DEED OF DISSOLUTION is made at ${v.executionPlace} on ${v.docDate} between ${v.partners}, carrying on business in partnership under the name and style of "${v.firmEntityName}" under Partnership Deed dated ${v.originalDeedDate}.`,
+          text: `THIS DEED OF DISSOLUTION is made at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')} between ${b(v.partners)}, carrying on business in partnership under the name and style of "${b(v.firmEntityName)}" under Partnership Deed dated ${b(v.originalDeedDate, '____/____/________')}.`,
         },
         { type: 'heading', text: '1. Dissolution by Mutual Consent' },
         {
           type: 'paragraph',
-          text: `The Partners hereby mutually agree that the Partnership Firm "${v.firmEntityName}" shall stand dissolved with effect from the close of business hours on ${v.dissolutionDate}.`,
+          text: `The Partners hereby mutually agree that the Partnership Firm "${b(v.firmEntityName)}" shall stand dissolved with effect from the close of business hours on ${b(v.dissolutionDate, '____/____/________')}.`,
         },
         { type: 'heading', text: '2. Settlement of Accounts (Section 48)' },
         {
           type: 'paragraph',
-          text: `${v.settlementTerms} Each Partner hereby releases and discharges the other from all future claims, accounts, and demands in respect of the dissolved Firm, except for statutory tax liabilities pertaining to pre-dissolution periods which shall be borne in the profit-sharing ratio.`,
+          text: `${b(v.settlementTerms)} Each Partner hereby releases and discharges the other from all future claims, accounts, and demands in respect of the dissolved Firm, except for statutory tax liabilities pertaining to pre-dissolution periods which shall be borne in the profit-sharing ratio.`,
         },
         { type: 'heading', text: '3. Custody of Books & Public Notice' },
         {
           type: 'paragraph',
-          text: `The books of account, tax filings, and statutory records of the dissolved Firm shall remain in the safe custody of ${v.custodian} for a minimum period of 8 years. Public notice under Section 45 of the Indian Partnership Act, 1932 and intimations to GST, Income Tax, and Registrar of Firms shall be duly filed.`,
+          text: `The books of account, tax filings, and statutory records of the dissolved Firm shall remain in the safe custody of ${b(v.custodian)} for a minimum period of 8 years. Public notice under Section 45 of the Indian Partnership Act, 1932 and intimations to GST, Income Tax, and Registrar of Firms shall be duly filed.`,
         },
       ],
       signatureBlock: {
@@ -308,21 +313,21 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         leftLines: ['1. ___________________________', '2. ___________________________'],
         rightTitle: 'DISSOLVING PARTNERS:',
         rightLines: ['1. ___________________________', '2. ___________________________'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'minor-benefits-deed': {
     fields: () => [
-      { key: 'firmEntityName', label: 'Partnership Firm Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'majorPartners', label: 'Major Partners', defaultValue: 'Shri Arjun Sharma and Smt. Priya Nair', section: 'specific' },
-      { key: 'minorName', label: 'Minor Name & DOB', defaultValue: 'Master Aarav Sharma (DOB: 15th May, 2012), represented by natural guardian Shri Arjun Sharma', section: 'specific' },
+      { key: 'firmEntityName', label: 'Partnership Firm Name', placeholder: 'Enter Partnership Firm Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'majorPartners', label: 'Major Partners', placeholder: 'e.g., Mr. XYZ and Mrs. ABC', defaultValue: '', section: 'specific' },
+      { key: 'minorName', label: 'Minor Name & DOB', placeholder: 'Minor Name (DOB: DD/MM/YYYY), represented by guardian Mr./Mrs. ...', defaultValue: '', section: 'specific' },
       { key: 'profitShare', label: 'Minor Share in Profits Only', defaultValue: '10% of net profits (no liability for losses)', section: 'specific' },
-      { key: 'effectiveDate', label: 'Effective Date', defaultValue: '1st April, 2026', section: 'specific' },
-      { key: 'executionPlace', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'effectiveDate', label: 'Effective Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'executionPlace', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Under Section 30 of the Indian Partnership Act, 1932, a minor cannot become a full partner, but may be admitted to the benefits of an existing partnership with the consent of all partners.',
@@ -337,20 +342,20 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'DEED ADMITTING MINOR TO BENEFITS OF PARTNERSHIP',
       subtitle: 'Under Section 30 of the Indian Partnership Act, 1932',
-      dateLine: `Executed at ${v.executionPlace} on ${v.docDate}`,
+      dateLine: `Executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `THIS DEED is executed at ${v.executionPlace} on ${v.docDate} by and between ${v.majorPartners} (existing Major Partners of "${v.firmEntityName}") AND ${v.minorName}.`,
+          text: `THIS DEED is executed at ${b(v.executionPlace, '____________')} on ${b(v.docDate, '____/____/________')} by and between ${b(v.majorPartners)} (existing Major Partners of "${b(v.firmEntityName)}") AND ${b(v.minorName)}.`,
         },
         {
           type: 'paragraph',
-          text: `With the unanimous consent of all existing Partners and effective from ${v.effectiveDate}, the Minor is hereby admitted solely to the benefits of the Partnership Firm "${v.firmEntityName}" pursuant to Section 30 of the Indian Partnership Act, 1932.`,
+          text: `With the unanimous consent of all existing Partners and effective from ${b(v.effectiveDate, '____/____/________')}, the Minor is hereby admitted solely to the benefits of the Partnership Firm "${b(v.firmEntityName)}" pursuant to Section 30 of the Indian Partnership Act, 1932.`,
         },
         {
           type: 'bullet',
           items: [
-            `Profit Share: The Minor shall be entitled to ${v.profitShare}.`,
+            `Profit Share: The Minor shall be entitled to ${b(v.profitShare)}.`,
             'No Personal Liability: The Minor shall not be personally liable for any losses, debts, or obligations of the Firm; liability is strictly limited to the Minor’s share in the firm.',
             'Election on Majority: Within six months of attaining majority (or obtaining knowledge of admission), the Minor shall give public notice under Section 30(5) electing to become or not become a full partner.',
           ],
@@ -361,20 +366,20 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         leftLines: ['1. ___________________________', '2. ___________________________'],
         rightTitle: 'SIGNATORIES:',
         rightLines: ['Major Partners: ______________________', 'Natural Guardian on behalf of Minor: ______________________'],
-        place: v.executionPlace,
-        date: v.docDate,
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'premises-noc': {
     fields: () => [
-      { key: 'ownerName', label: 'Property Owner Name', defaultValue: 'Shri K. Subramanian', section: 'client' },
-      { key: 'firmEntityName', label: 'Firm / Occupant Name', defaultValue: 'M/s. Sri Venkateswara Enterprises', section: 'client' },
-      { key: 'premisesAddress', label: 'Full Address of Premises', type: 'textarea', defaultValue: 'No. 45, Mount Road, Guindy, Chennai – 600032, Tamil Nadu', section: 'specific' },
+      { key: 'ownerName', label: 'Property Owner Name', placeholder: 'Enter Property Owner Name (e.g., Mr. XYZ)', defaultValue: '', section: 'client' },
+      { key: 'firmEntityName', label: 'Firm / Occupant Name', placeholder: 'Enter Firm / Occupant Name (e.g., M/s. XYZ Enterprises)', defaultValue: '', section: 'client' },
+      { key: 'premisesAddress', label: 'Full Address of Premises', type: 'textarea', placeholder: 'Enter full address of business premises with PIN code', defaultValue: '', section: 'specific' },
       { key: 'purpose', label: 'Permitted Use', defaultValue: 'Principal Place of Business for GST Registration, Income Tax, Bank Account & Municipal Licences', section: 'specific' },
-      { key: 'executionPlace', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'executionPlace', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'A No Objection Certificate (NOC) from the premises owner is required by GST, Banks, and Udyam authorities when the firm operates from rent-free/family-owned or co-owned premises.',
@@ -388,13 +393,13 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'NO OBJECTION CERTIFICATE (NOC) FOR BUSINESS PREMISES',
-      dateLine: `Date: ${v.docDate}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
       addresseeLines: ['To,', 'The Proper Officer (GST / Bank / Statutory Authorities)'],
-      subject: `No Objection for using premises at ${v.premisesAddress}`,
+      subject: `No Objection for using premises at ${b(v.premisesAddress)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `I, ${v.ownerName}, being the lawful owner / co-owner of the premises situated at ${v.premisesAddress}, do hereby state and confirm that I have no objection whatsoever to ${v.firmEntityName} using the said premises for ${v.purpose}.`,
+          text: `I, ${b(v.ownerName)}, being the lawful owner / co-owner of the premises situated at ${b(v.premisesAddress)}, do hereby state and confirm that I have no objection whatsoever to ${b(v.firmEntityName)} using the said premises for ${b(v.purpose)}.`,
         },
         {
           type: 'paragraph',
@@ -403,9 +408,9 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       ],
       signatureBlock: {
         rightTitle: 'SIGNATURE OF PROPERTY OWNER',
-        rightLines: [v.ownerName, 'Owner of the Premises'],
-        place: v.executionPlace,
-        date: v.docDate,
+        rightLines: [b(v.ownerName), 'Owner of the Premises'],
+        place: b(v.executionPlace, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
@@ -413,11 +418,11 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
   // ==================== COMPANY INCORPORATION KIT (11) ====================
   'main-objects-clause': {
     fields: () => [
-      { key: 'companyName', label: 'Proposed Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'industry', label: 'Primary Business Activity / Industry', defaultValue: 'Software development, SaaS platforms, IT consulting, and digital transformation services', section: 'specific' },
-      { key: 'secondaryLine', label: 'Ancillary / Related Main Activity', type: 'textarea', defaultValue: 'To design, develop, license, host, maintain, import, export, and deal in enterprise cloud applications, artificial intelligence tools, data analytics solutions, and technology advisory services in India and abroad.', section: 'specific' },
-      { key: 'place', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Proposed Company Name', placeholder: 'Enter Proposed Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'industry', label: 'Primary Business Activity / Industry', placeholder: 'Enter primary business activity / industry', defaultValue: '', section: 'specific' },
+      { key: 'secondaryLine', label: 'Ancillary / Related Main Activity', type: 'textarea', placeholder: 'Enter ancillary / related main business activities', defaultValue: '', section: 'specific' },
+      { key: 'place', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Clause III(a) of the Memorandum of Association (INC-33 e-MOA) defines the main business objects for which the company is incorporated under Section 4(1)(c) of the Companies Act, 2013.',
@@ -429,14 +434,14 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'MEMORANDUM OF ASSOCIATION — CLAUSE III(a) MAIN OBJECTS',
-      subtitle: `Proposed Company: ${v.companyName}`,
+      subtitle: `Proposed Company: ${b(v.companyName)}`,
       paragraphs: [
         { type: 'heading', text: 'III. (a) THE OBJECTS TO BE PURSUED BY THE COMPANY ON ITS INCORPORATION ARE:' },
         {
           type: 'paragraph',
-          text: `1. To carry on the business of ${v.industry} across India and overseas, and to provide end-to-end technical, operational, implementation, and managed support services to corporate, institutional, and individual clients.`,
+          text: `1. To carry on the business of ${b(v.industry)} across India and overseas, and to provide end-to-end technical, operational, implementation, and managed support services to corporate, institutional, and individual clients.`,
         },
-        { type: 'paragraph', text: `2. ${v.secondaryLine}` },
+        { type: 'paragraph', text: `2. ${b(v.secondaryLine)}` },
         {
           type: 'paragraph',
           text: '3. To enter into collaborations, strategic alliances, licensing arrangements, and service agreements with domestic and international entities for furthering the above main objects.',
@@ -445,25 +450,25 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       signatureBlock: {
         rightTitle: 'FOR SUBSCRIBERS / PROMOTERS',
         rightLines: ['Drafted for SPICe+ e-MOA (Form INC-33)'],
-        place: v.place,
-        date: v.docDate,
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'dir-2': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'companyAddress', label: 'Registered Office Address', defaultValue: 'No. 12, Anna Salai, Chennai – 600002', section: 'client' },
-      { key: 'directorName', label: 'Proposed Director Full Name', defaultValue: 'Shri Vikram Aditya', section: 'specific' },
-      { key: 'din', label: 'DIN (if allotted, else "Applied in SPICe+")', defaultValue: '09876543', section: 'specific' },
-      { key: 'fatherName', label: "Father's Name", defaultValue: 'Shri Sundar Aditya', section: 'specific' },
-      { key: 'pan', label: 'PAN / Passport No.', defaultValue: 'ABCDE1234F', section: 'specific' },
-      { key: 'dob', label: 'Date of Birth & Nationality', defaultValue: '12th August, 1986 (Indian)', section: 'specific' },
-      { key: 'directorAddress', label: 'Present Residential Address', defaultValue: '18, Boat Club Road, RA Puram, Chennai – 600028', section: 'specific' },
-      { key: 'emailMobile', label: 'Email & Mobile', defaultValue: 'vikram@aaravtech.in | +91 98400 12345', section: 'specific' },
-      { key: 'place', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'companyAddress', label: 'Registered Office Address', placeholder: 'Enter Registered Office Address', defaultValue: '', section: 'client' },
+      { key: 'directorName', label: 'Proposed Director Full Name', placeholder: 'Enter Director Full Name (e.g., Mr. XYZ)', defaultValue: '', section: 'specific' },
+      { key: 'din', label: 'DIN (if allotted, else "Applied in SPICe+")', placeholder: 'Enter 8-digit DIN or "Applied in SPICe+"', defaultValue: '', section: 'specific' },
+      { key: 'fatherName', label: "Father's Name", placeholder: "Enter Father's Name", defaultValue: '', section: 'specific' },
+      { key: 'pan', label: 'PAN / Passport No.', placeholder: 'Enter 10-char PAN', defaultValue: '', section: 'specific' },
+      { key: 'dob', label: 'Date of Birth & Nationality', placeholder: 'DD/MM/YYYY (Indian)', defaultValue: '', section: 'specific' },
+      { key: 'directorAddress', label: 'Present Residential Address', placeholder: 'Enter present residential address with PIN code', defaultValue: '', section: 'specific' },
+      { key: 'emailMobile', label: 'Email & Mobile', placeholder: 'email@example.com | +91 XXXXX XXXXX', defaultValue: '', section: 'specific' },
+      { key: 'place', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Form DIR-2 is the mandatory written consent to act as a director under Section 152(5) of the Companies Act, 2013 read with Rule 8 of Companies (Appointment and Qualification of Directors) Rules, 2014.',
@@ -476,25 +481,25 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'FORM DIR-2',
       subtitle: 'Consent to act as a Director of a Company [Pursuant to section 152(5) and rule 8]',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', v.companyName, v.companyAddress],
-      subject: `Consent to act as a Director of ${v.companyName}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', b(v.companyName), b(v.companyAddress)],
+      subject: `Consent to act as a Director of ${b(v.companyName)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `I, ${v.directorName}, hereby give my consent to act as Director of ${v.companyName}, pursuant to sub-section (5) of section 152 of the Companies Act, 2013 and certify that I am not disqualified to become a director under the Companies Act, 2013.`,
+          text: `I, ${b(v.directorName)}, hereby give my consent to act as Director of ${b(v.companyName)}, pursuant to sub-section (5) of section 152 of the Companies Act, 2013 and certify that I am not disqualified to become a director under the Companies Act, 2013.`,
         },
         {
           type: 'table',
           headers: ['Particulars', 'Details'],
           rows: [
-            ['1. Director Identification Number (DIN)', v.din],
-            ['2. Name (in full)', v.directorName],
-            ["3. Father's Name", v.fatherName],
-            ['4. PAN', v.pan],
-            ['5. Date of Birth & Nationality', v.dob],
-            ['6. Address', v.directorAddress],
-            ['7. Email ID & Mobile No.', v.emailMobile],
+            ['1. Director Identification Number (DIN)', b(v.din, '—')],
+            ['2. Name (in full)', b(v.directorName, '—')],
+            ["3. Father's Name", b(v.fatherName, '—')],
+            ['4. PAN', b(v.pan, '—')],
+            ['5. Date of Birth & Nationality', b(v.dob, '—')],
+            ['6. Address', b(v.directorAddress, '—')],
+            ['7. Email ID & Mobile No.', b(v.emailMobile, '—')],
             ['8. Interest in other entities / Directorships', 'Nil / As per MBP-1 attached'],
           ],
         },
@@ -505,20 +510,20 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       ],
       signatureBlock: {
         rightTitle: 'Signature of Proposed Director',
-        rightLines: [v.directorName, `DIN / PAN: ${v.din} / ${v.pan}`],
-        place: v.place,
-        date: v.docDate,
+        rightLines: [b(v.directorName), `DIN / PAN: ${b(v.din, '________')} / ${b(v.pan, '__________')}`],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'registered-office-noc': {
     fields: () => [
-      { key: 'ownerName', label: 'Owner Name', defaultValue: 'Shri Vikram Aditya', section: 'client' },
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'officeAddress', label: 'Registered Office Address', type: 'textarea', defaultValue: 'No. 12, Anna Salai, Teynampet, Chennai – 600018, Tamil Nadu', section: 'specific' },
-      { key: 'place', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'ownerName', label: 'Owner Name', placeholder: 'Enter Property Owner Name (e.g., Mr. XYZ)', defaultValue: '', section: 'client' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'officeAddress', label: 'Registered Office Address', type: 'textarea', placeholder: 'Enter complete Registered Office address with PIN code', defaultValue: '', section: 'specific' },
+      { key: 'place', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Required under Rule 25 of Companies (Incorporation) Rules, 2014 as proof of registered office during SPICe+ or Form INC-22 filing when the premises are owned by a director/promoter or third party without a formal lease.',
@@ -530,13 +535,13 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'NO OBJECTION CERTIFICATE FOR REGISTERED OFFICE',
-      dateLine: `Date: ${v.docDate}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
       addresseeLines: ['To,', 'The Registrar of Companies (ROC)', 'Ministry of Corporate Affairs'],
-      subject: `No Objection for Registered Office of ${v.companyName}`,
+      subject: `No Objection for Registered Office of ${b(v.companyName)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `I, ${v.ownerName}, absolute owner of the premises situated at ${v.officeAddress}, hereby give my unconditional consent and no objection to ${v.companyName} (proposed / incorporated under the Companies Act, 2013) to use the aforesaid premises as its Registered Office.`,
+          text: `I, ${b(v.ownerName)}, absolute owner of the premises situated at ${b(v.officeAddress)}, hereby give my unconditional consent and no objection to ${b(v.companyName)} (proposed / incorporated under the Companies Act, 2013) to use the aforesaid premises as its Registered Office.`,
         },
         {
           type: 'paragraph',
@@ -545,22 +550,22 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       ],
       signatureBlock: {
         rightTitle: 'SIGNATURE OF OWNER',
-        rightLines: [v.ownerName, 'Premises Owner'],
-        place: v.place,
-        date: v.docDate,
+        rightLines: [b(v.ownerName), 'Premises Owner'],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'first-board-meeting-notice': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'cin', label: 'CIN', defaultValue: 'U62013TN2026PTC123456', section: 'client' },
-      { key: 'meetingDate', label: 'Date of First Board Meeting', defaultValue: '28th December, 2026', section: 'specific' },
-      { key: 'meetingTime', label: 'Time & Day', defaultValue: '11:00 A.M., Monday', section: 'specific' },
-      { key: 'venue', label: 'Venue', defaultValue: 'Registered Office: No. 12, Anna Salai, Chennai – 600018', section: 'specific' },
-      { key: 'convenor', label: 'Convening Director', defaultValue: 'Shri Vikram Aditya (Director)', section: 'specific' },
-      { key: 'docDate', label: 'Notice Issue Date', defaultValue: '20th December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'cin', label: 'CIN', placeholder: 'Enter 21-char CIN', defaultValue: '', section: 'client' },
+      { key: 'meetingDate', label: 'Date of First Board Meeting', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'meetingTime', label: 'Time & Day', placeholder: 'e.g., 11:00 A.M., Monday', defaultValue: '', section: 'specific' },
+      { key: 'venue', label: 'Venue', placeholder: 'Registered Office Address', defaultValue: 'Registered Office of the Company', section: 'specific' },
+      { key: 'convenor', label: 'Convening Director', placeholder: 'e.g., Mr. XYZ (Director)', defaultValue: '', section: 'specific' },
+      { key: 'docDate', label: 'Notice Issue Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Under Section 173(1) of the Companies Act, 2013, every company must hold its First Board Meeting within 30 days of incorporation, preceded by at least 7 days written notice under SS-1.',
@@ -572,13 +577,13 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'NOTICE OF THE FIRST MEETING OF THE BOARD OF DIRECTORS',
-      subtitle: `${v.companyName} | CIN: ${v.cin}`,
-      dateLine: `Date of Notice: ${v.docDate}`,
+      subtitle: `${b(v.companyName)} | CIN: ${b(v.cin, '_____________________')}`,
+      dateLine: `Date of Notice: ${b(v.docDate, '____/____/________')}`,
       addresseeLines: ['To,', 'All the Directors of the Company'],
       paragraphs: [
         {
           type: 'paragraph',
-          text: `Notice is hereby given pursuant to Section 173 of the Companies Act, 2013 that the First Meeting of the Board of Directors of ${v.companyName} will be held on ${v.meetingDate} at ${v.meetingTime} at ${v.venue}, to transact the following business:`,
+          text: `Notice is hereby given pursuant to Section 173 of the Companies Act, 2013 that the First Meeting of the Board of Directors of ${b(v.companyName)} will be held on ${b(v.meetingDate, '____/____/________')} at ${b(v.meetingTime, '________')} at ${b(v.venue)}, to transact the following business:`,
         },
         { type: 'heading', text: 'AGENDA' },
         {
@@ -594,21 +599,21 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         },
       ],
       signatureBlock: {
-        rightTitle: `By Order of the Board / For ${v.companyName}`,
-        rightLines: [v.convenor],
-        date: v.docDate,
+        rightTitle: `By Order of the Board / For ${b(v.companyName)}`,
+        rightLines: [b(v.convenor, 'Director / Convenor')],
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'mbp-1': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'directorName', label: 'Director Name & DIN', defaultValue: 'Shri Vikram Aditya (DIN: 09876543)', section: 'specific' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'directorName', label: 'Director Name & DIN', placeholder: 'Mr. XYZ (DIN: ________)', defaultValue: '', section: 'specific' },
       { key: 'financialYear', label: 'Financial Year', defaultValue: '2026-27', section: 'specific' },
-      { key: 'entitiesList', label: 'Concern / Interest in Other Entities', type: 'textarea', defaultValue: '1. Aditya Logistics LLP — Designated Partner (25% share)\n2. Nil other companies or body corporates', section: 'specific' },
-      { key: 'place', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'entitiesList', label: 'Concern / Interest in Other Entities', type: 'textarea', placeholder: 'List entities, nature of interest / shareholding (or "Nil")', defaultValue: '', section: 'specific' },
+      { key: 'place', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Form MBP-1 is the annual and first-meeting disclosure of a director’s concern or interest in any company, body corporate, firm, or association of individuals u/s 184(1).',
@@ -618,39 +623,42 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       lawReferences: ['Section 184(1), Companies Act, 2013', 'Rule 9(1), Companies (Meetings of Board and its Powers) Rules, 2014'],
       faqs: [{ q: 'Is Form MBP-1 filed with ROC?', a: 'For private companies, MBP-1 is kept in company records; public companies file MGT-14 for the Board resolution taking note of MBP-1.' }],
     },
-    render: (v) => ({
-      title: 'FORM MBP-1',
-      subtitle: 'Notice of Interest by Director [Pursuant to section 184(1) and rule 9(1)]',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', 'The Board of Directors', v.companyName],
-      paragraphs: [
-        {
-          type: 'paragraph',
-          text: `Dear Sir/Madam, I, ${v.directorName}, being a Director in ${v.companyName}, hereby give notice of my interest or concern in the following company or companies, bodies corporate, firms or other associations of individuals for Financial Year ${v.financialYear}:`,
+    render: (v) => {
+      const entityLines = (v.entitiesList || '').split('\n').map((l) => l.trim()).filter(Boolean);
+      return {
+        title: 'FORM MBP-1',
+        subtitle: 'Notice of Interest by Director [Pursuant to section 184(1) and rule 9(1)]',
+        dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+        addresseeLines: ['To,', 'The Board of Directors', b(v.companyName)],
+        paragraphs: [
+          {
+            type: 'paragraph',
+            text: `Dear Sir/Madam, I, ${b(v.directorName)}, being a Director in ${b(v.companyName)}, hereby give notice of my interest or concern in the following company or companies, bodies corporate, firms or other associations of individuals for Financial Year ${b(v.financialYear)}:`,
+          },
+          {
+            type: 'table',
+            headers: ['Sl. No.', 'Name & Details of Entity / Nature of Interest / Shareholding'],
+            rows: entityLines.length ? entityLines.map((line, i) => [String(i + 1), line]) : [['1', '__________________________________________________']],
+          },
+        ],
+        signatureBlock: {
+          rightTitle: 'Signature of Director',
+          rightLines: [b(v.directorName)],
+          place: b(v.place, '____________'),
+          date: b(v.docDate, '____/____/________'),
         },
-        {
-          type: 'table',
-          headers: ['Sl. No.', 'Name & Details of Entity / Nature of Interest / Shareholding'],
-          rows: v.entitiesList.split('\n').map((line, i) => [String(i + 1), line]),
-        },
-      ],
-      signatureBlock: {
-        rightTitle: 'Signature of Director',
-        rightLines: [v.directorName],
-        place: v.place,
-        date: v.docDate,
-      },
-    }),
+      };
+    },
   },
 
   'dir-8': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'cin', label: 'Company CIN', defaultValue: 'U62013TN2026PTC123456', section: 'client' },
-      { key: 'directorName', label: 'Director Name & DIN', defaultValue: 'Shri Vikram Aditya (DIN: 09876543)', section: 'specific' },
-      { key: 'fatherAddress', label: "Father's Name & Residential Address", defaultValue: 'S/o Shri Sundar Aditya, 18, Boat Club Road, Chennai – 600028', section: 'specific' },
-      { key: 'place', label: 'Place', defaultValue: 'Chennai', section: 'firm' },
-      { key: 'docDate', label: 'Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'cin', label: 'Company CIN', placeholder: 'Enter 21-char CIN', defaultValue: '', section: 'client' },
+      { key: 'directorName', label: 'Director Name & DIN', placeholder: 'Mr. XYZ (DIN: ________)', defaultValue: '', section: 'specific' },
+      { key: 'fatherAddress', label: "Father's Name & Residential Address", placeholder: 'S/o / D/o ..., Residential Address...', defaultValue: '', section: 'specific' },
+      { key: 'place', label: 'Place', placeholder: 'Enter City / Place', defaultValue: '', section: 'firm' },
+      { key: 'docDate', label: 'Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Form DIR-8 is the intimation by a director confirming non-disqualification under Section 164(2) of the Companies Act, 2013 before appointment or re-appointment and annually.',
@@ -663,12 +671,12 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'FORM DIR-8',
       subtitle: 'Intimation by Director [Pursuant to Section 164(2) and rule 14(1)]',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', 'The Board of Directors', `${v.companyName} (CIN: ${v.cin})`],
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', 'The Board of Directors', `${b(v.companyName)} (CIN: ${b(v.cin, '_____________________')})`],
       paragraphs: [
         {
           type: 'paragraph',
-          text: `I, ${v.directorName}, ${v.fatherAddress}, Director in the Company, hereby give notice that I am/was a director in the companies as disclosed in Form MBP-1 and confirm that:`,
+          text: `I, ${b(v.directorName)}, ${b(v.fatherAddress)}, Director in the Company, hereby give notice that I am/was a director in the companies as disclosed in Form MBP-1 and confirm that:`,
         },
         {
           type: 'bullet',
@@ -684,17 +692,17 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       ],
       signatureBlock: {
         rightTitle: 'Signature of Director',
-        rightLines: [v.directorName],
-        place: v.place,
-        date: v.docDate,
+        rightLines: [b(v.directorName)],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'first-auditor-consent': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'companyAddress', label: 'Company Registered Office', defaultValue: 'No. 12, Anna Salai, Chennai – 600018', section: 'client' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'companyAddress', label: 'Company Registered Office', placeholder: 'Enter Company Registered Office Address', defaultValue: '', section: 'client' },
       { key: 'financialYear', label: 'First Financial Year', defaultValue: '2026-27 (till conclusion of 1st AGM)', section: 'specific' },
       ...commonFirmFields(firm),
     ],
@@ -710,18 +718,18 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       title: 'CONSENT AND ELIGIBILITY CERTIFICATE OF FIRST AUDITOR',
       subtitle: 'Pursuant to Section 139 and Section 141 of the Companies Act, 2013 & Rule 4',
       letterhead: {
-        firmName: v.firmName,
-        subtitle: `Chartered Accountants (FRN: ${v.frn})`,
-        address: v.firmAddress,
-        email: v.firmEmail,
+        firmName: b(v.firmName, 'CA FIRM LETTERHEAD'),
+        subtitle: `Chartered Accountants (FRN: ${b(v.frn, '____________')})`,
+        address: b(v.firmAddress, 'Office Address: __________________________________________________'),
+        email: b(v.firmEmail, 'Email: ______________________'),
       },
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', 'The Board of Directors', v.companyName, v.companyAddress],
-      subject: `Consent & Eligibility Certificate for appointment as First Statutory Auditor for FY ${v.financialYear}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', 'The Board of Directors', b(v.companyName), b(v.companyAddress)],
+      subject: `Consent & Eligibility Certificate for appointment as First Statutory Auditor for FY ${b(v.financialYear)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `We, ${v.firmName}, Chartered Accountants (FRN: ${v.frn}), hereby give our consent to be appointed as the First Statutory Auditors of ${v.companyName} under Section 139(6) of the Companies Act, 2013 to hold office till the conclusion of the first Annual General Meeting.`,
+          text: `We, ${b(v.firmName)}, Chartered Accountants (FRN: ${b(v.frn, '____________')}), hereby give our consent to be appointed as the First Statutory Auditors of ${b(v.companyName)} under Section 139(6) of the Companies Act, 2013 to hold office till the conclusion of the first Annual General Meeting.`,
         },
         {
           type: 'paragraph',
@@ -737,24 +745,24 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         },
       ],
       signatureBlock: {
-        rightTitle: `For ${v.firmName}, Chartered Accountants`,
-        rightLines: [v.memberName, `${v.designation} | Membership No.: ${v.membershipNo}`, `FRN: ${v.frn}`],
-        place: v.place,
-        date: v.docDate,
+        rightTitle: `For ${b(v.firmName)}, Chartered Accountants`,
+        rightLines: [b(v.memberName), `${b(v.designation, 'Partner / Proprietor')} | Membership No.: ${b(v.membershipNo, '____________')}`, `FRN: ${b(v.frn, '____________')}`],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'first-board-meeting-minutes': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'cin', label: 'CIN', defaultValue: 'U62013TN2026PTC123456', section: 'client' },
-      { key: 'meetingDate', label: 'Meeting Date & Time', defaultValue: '28th December, 2026 at 11:00 A.M.', section: 'specific' },
-      { key: 'venue', label: 'Venue', defaultValue: 'Registered Office: No. 12, Anna Salai, Chennai – 600018', section: 'specific' },
-      { key: 'directorsPresent', label: 'Directors Present', defaultValue: '1. Shri Vikram Aditya (Chairperson)\n2. Smt. Ananya Iyer (Director)', section: 'specific' },
-      { key: 'auditorFirm', label: 'First Auditor Firm & FRN', defaultValue: 'M/s. Kumar & Associates, Chartered Accountants (FRN: 012345S)', section: 'specific' },
-      { key: 'bankName', label: 'Bank Name & Branch', defaultValue: 'HDFC Bank Limited, Anna Salai Branch, Chennai', section: 'specific' },
-      { key: 'docDate', label: 'Date of Signing Minutes', defaultValue: '30th December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'cin', label: 'CIN', placeholder: 'Enter 21-char CIN', defaultValue: '', section: 'client' },
+      { key: 'meetingDate', label: 'Meeting Date & Time', placeholder: 'DD/MM/YYYY at 11:00 A.M.', defaultValue: '', section: 'specific' },
+      { key: 'venue', label: 'Venue', placeholder: 'Registered Office Address', defaultValue: 'Registered Office of the Company', section: 'specific' },
+      { key: 'directorsPresent', label: 'Directors Present', type: 'textarea', placeholder: '1. Mr. XYZ (Chairperson)\n2. Mrs. ABC (Director)', defaultValue: '', section: 'specific' },
+      { key: 'auditorFirm', label: 'First Auditor Firm & FRN', placeholder: 'M/s. XYZ & Associates, Chartered Accountants (FRN: ________)', defaultValue: '', section: 'specific' },
+      { key: 'bankName', label: 'Bank Name & Branch', placeholder: 'Enter Bank Name & Branch', defaultValue: '', section: 'specific' },
+      { key: 'docDate', label: 'Date of Signing Minutes', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Statutory minutes of the First Board Meeting recording compliance with Section 173, noting incorporation, MBP-1/DIR-8, appointing the First Auditor, opening bank account, and issuing share certificates.',
@@ -764,56 +772,59 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       lawReferences: ['Section 118 & Section 173, Companies Act, 2013', 'Secretarial Standard-1 (SS-1)'],
       faqs: [{ q: 'Can minutes be maintained in loose-leaf form?', a: 'Yes, under SS-1, provided pages are consecutively numbered, bound periodically, and safeguarded against tampering.' }],
     },
-    render: (v) => ({
-      title: 'MINUTES OF THE FIRST MEETING OF THE BOARD OF DIRECTORS',
-      subtitle: `${v.companyName} | CIN: ${v.cin}`,
-      dateLine: `Held on ${v.meetingDate} at ${v.venue}`,
-      paragraphs: [
-        { type: 'heading', text: 'DIRECTORS PRESENT' },
-        { type: 'bullet', items: v.directorsPresent.split('\n') },
-        { type: 'heading', text: '1. Chairperson & Quorum' },
-        {
-          type: 'paragraph',
-          text: 'The Directors present elected the Chairperson for the meeting. The requisite quorum being present under Section 174 of the Companies Act, 2013, the Chairperson declared the meeting open.',
+    render: (v) => {
+      const present = (v.directorsPresent || '').split('\n').map((l) => l.trim()).filter(Boolean);
+      return {
+        title: 'MINUTES OF THE FIRST MEETING OF THE BOARD OF DIRECTORS',
+        subtitle: `${b(v.companyName)} | CIN: ${b(v.cin, '_____________________')}`,
+        dateLine: `Held on ${b(v.meetingDate, '____/____/________')} at ${b(v.venue)}`,
+        paragraphs: [
+          { type: 'heading', text: 'DIRECTORS PRESENT' },
+          { type: 'bullet', items: present.length ? present : ['1. ________________________ (Chairperson)', '2. ________________________ (Director)'] },
+          { type: 'heading', text: '1. Chairperson & Quorum' },
+          {
+            type: 'paragraph',
+            text: 'The Directors present elected the Chairperson for the meeting. The requisite quorum being present under Section 174 of the Companies Act, 2013, the Chairperson declared the meeting open.',
+          },
+          { type: 'heading', text: '2. Noting of Incorporation, MOA, AOA & Disclosures (MBP-1 / DIR-8)' },
+          {
+            type: 'paragraph',
+            text: 'The Board noted the Certificate of Incorporation, Memorandum and Articles of Association, Registered Office address, and took on record Form MBP-1 and Form DIR-8 submitted by each Director.',
+          },
+          { type: 'heading', text: '3. Appointment of First Statutory Auditors (Section 139(6))' },
+          {
+            type: 'resolved',
+            prefix: 'RESOLVED THAT',
+            text: `pursuant to Section 139(6) of the Companies Act, 2013, ${b(v.auditorFirm)} be and are hereby appointed as the First Statutory Auditors of the Company to hold office from the conclusion of this meeting until the conclusion of the First Annual General Meeting.`,
+          },
+          { type: 'heading', text: '4. Opening of Bank Account' },
+          {
+            type: 'resolved',
+            prefix: 'RESOLVED THAT',
+            text: `a Current Account in the name of the Company be opened with ${b(v.bankName)}, and the Directors present be and are hereby authorised to sign account opening forms and operate the account as per the Board mandate.`,
+          },
+          { type: 'heading', text: '5. Issue of Share Certificates (Form SH-1)' },
+          {
+            type: 'resolved',
+            prefix: 'RESOLVED THAT',
+            text: 'Share Certificates in Form SH-1 be issued to the subscribers to the Memorandum of Association upon receipt of subscription money in the bank account of the Company.',
+          },
+        ],
+        signatureBlock: {
+          rightTitle: 'CONFIRMED & SIGNED',
+          rightLines: ['Chairperson of the Meeting'],
+          date: b(v.docDate, '____/____/________'),
         },
-        { type: 'heading', text: '2. Noting of Incorporation, MOA, AOA & Disclosures (MBP-1 / DIR-8)' },
-        {
-          type: 'paragraph',
-          text: 'The Board noted the Certificate of Incorporation, Memorandum and Articles of Association, Registered Office address, and took on record Form MBP-1 and Form DIR-8 submitted by each Director.',
-        },
-        { type: 'heading', text: '3. Appointment of First Statutory Auditors (Section 139(6))' },
-        {
-          type: 'resolved',
-          prefix: 'RESOLVED THAT',
-          text: `pursuant to Section 139(6) of the Companies Act, 2013, ${v.auditorFirm} be and are hereby appointed as the First Statutory Auditors of the Company to hold office from the conclusion of this meeting until the conclusion of the First Annual General Meeting.`,
-        },
-        { type: 'heading', text: '4. Opening of Bank Account' },
-        {
-          type: 'resolved',
-          prefix: 'RESOLVED THAT',
-          text: `a Current Account in the name of the Company be opened with ${v.bankName}, and the Directors present be and are hereby authorised to sign account opening forms and operate the account as per the Board mandate.`,
-        },
-        { type: 'heading', text: '5. Issue of Share Certificates (Form SH-1)' },
-        {
-          type: 'resolved',
-          prefix: 'RESOLVED THAT',
-          text: 'Share Certificates in Form SH-1 be issued to the subscribers to the Memorandum of Association upon receipt of subscription money in the bank account of the Company.',
-        },
-      ],
-      signatureBlock: {
-        rightTitle: 'CONFIRMED & SIGNED',
-        rightLines: ['Chairperson of the Meeting'],
-        date: v.docDate,
-      },
-    }),
+      };
+    },
   },
 
   'first-auditor-appointment-letter': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'companyAddress', label: 'Company Address', defaultValue: 'No. 12, Anna Salai, Chennai – 600018', section: 'client' },
-      { key: 'boardDate', label: 'Board Meeting Date', defaultValue: '28th December, 2026', section: 'specific' },
-      { key: 'directorName', label: 'Signing Director Name', defaultValue: 'Shri Vikram Aditya', section: 'specific' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'companyAddress', label: 'Company Address', placeholder: 'Enter Company Address', defaultValue: '', section: 'client' },
+      { key: 'boardDate', label: 'Board Meeting Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'directorName', label: 'Signing Director Name', placeholder: 'Enter Director Name (e.g., Mr. XYZ)', defaultValue: '', section: 'specific' },
       { key: 'remuneration', label: 'Remuneration Terms', defaultValue: 'as may be mutually agreed by the Board of Directors', section: 'specific' },
       ...commonFirmFields(firm),
     ],
@@ -827,36 +838,36 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'FIRST AUDITOR APPOINTMENT LETTER',
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', v.firmName, 'Chartered Accountants', `FRN: ${v.frn}`, v.firmAddress],
-      subject: `Appointment as First Statutory Auditors of ${v.companyName}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', b(v.firmName), 'Chartered Accountants', `FRN: ${b(v.frn, '____________')}`, b(v.firmAddress)],
+      subject: `Appointment as First Statutory Auditors of ${b(v.companyName)}`,
       paragraphs: [
         {
           type: 'paragraph',
-          text: `Dear Sir/Madam, We are pleased to inform you that the Board of Directors of ${v.companyName} at its meeting held on ${v.boardDate} has appointed your firm, ${v.firmName} (FRN: ${v.frn}), as the First Statutory Auditors of the Company pursuant to Section 139(6) of the Companies Act, 2013.`,
+          text: `Dear Sir/Madam, We are pleased to inform you that the Board of Directors of ${b(v.companyName)} at its meeting held on ${b(v.boardDate, '____/____/________')} has appointed your firm, ${b(v.firmName)} (FRN: ${b(v.frn, '____________')}), as the First Statutory Auditors of the Company pursuant to Section 139(6) of the Companies Act, 2013.`,
         },
         {
           type: 'paragraph',
-          text: `You shall hold office from the date of the said Board Meeting until the conclusion of the First Annual General Meeting of the Company at a remuneration ${v.remuneration}. Kindly acknowledge receipt and submit your SA 210 Audit Engagement Letter.`,
+          text: `You shall hold office from the date of the said Board Meeting until the conclusion of the First Annual General Meeting of the Company at a remuneration ${b(v.remuneration)}. Kindly acknowledge receipt and submit your SA 210 Audit Engagement Letter.`,
         },
       ],
       signatureBlock: {
-        rightTitle: `For ${v.companyName}`,
-        rightLines: [v.directorName, 'Director'],
-        place: v.place,
-        date: v.docDate,
+        rightTitle: `For ${b(v.companyName)}`,
+        rightLines: [b(v.directorName), 'Director'],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'bank-account-resolution': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'cin', label: 'CIN', defaultValue: 'U62013TN2026PTC123456', section: 'client' },
-      { key: 'boardDate', label: 'Board Meeting Date', defaultValue: '28th December, 2026', section: 'specific' },
-      { key: 'bankName', label: 'Bank & Branch Name', defaultValue: 'HDFC Bank Limited, Anna Salai Branch, Chennai', section: 'specific' },
-      { key: 'signatories', label: 'Authorised Signatories & Mode', defaultValue: 'Shri Vikram Aditya (Director) and Smt. Ananya Iyer (Director) — Severally / Jointly as specified', section: 'specific' },
-      { key: 'docDate', label: 'CTC Issue Date', defaultValue: '28th December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'cin', label: 'CIN', placeholder: 'Enter 21-char CIN', defaultValue: '', section: 'client' },
+      { key: 'boardDate', label: 'Board Meeting Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
+      { key: 'bankName', label: 'Bank & Branch Name', placeholder: 'Enter Bank & Branch Name', defaultValue: '', section: 'specific' },
+      { key: 'signatories', label: 'Authorised Signatories & Mode', placeholder: 'e.g., Mr. XYZ (Director) & Mrs. ABC (Director) — Severally / Jointly', defaultValue: '', section: 'specific' },
+      { key: 'docDate', label: 'CTC Issue Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Certified True Copy (CTC) of the Board Resolution required by banks to open a new company current account and verify KYC / mode of operation.',
@@ -868,14 +879,14 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'CERTIFIED TRUE COPY OF BOARD RESOLUTION',
-      subtitle: `${v.companyName} | CIN: ${v.cin}`,
-      dateLine: `Meeting held on ${v.boardDate}`,
+      subtitle: `${b(v.companyName)} | CIN: ${b(v.cin, '_____________________')}`,
+      dateLine: `Meeting held on ${b(v.boardDate, '____/____/________')}`,
       paragraphs: [
         { type: 'heading', text: 'OPENING OF CURRENT BANK ACCOUNT (NEW COMPANY)' },
         {
           type: 'resolved',
           prefix: 'RESOLVED THAT',
-          text: `a Current Account in the name and style of "${v.companyName}" be opened with ${v.bankName}, and the said Bank be and is hereby authorised to honour all cheques, bills of exchange, promissory notes, and electronic fund transfers signed or authorised by ${v.signatories}.`,
+          text: `a Current Account in the name and style of "${b(v.companyName)}" be opened with ${b(v.bankName)}, and the said Bank be and is hereby authorised to honour all cheques, bills of exchange, promissory notes, and electronic fund transfers signed or authorised by ${b(v.signatories)}.`,
         },
         {
           type: 'resolved',
@@ -884,24 +895,24 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         },
       ],
       signatureBlock: {
-        rightTitle: `Certified True Copy | For ${v.companyName}`,
+        rightTitle: `Certified True Copy | For ${b(v.companyName)}`,
         rightLines: ['Director / Authorised Signatory'],
-        date: v.docDate,
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'sh-1': {
     fields: () => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Aarav TechSolutions Private Limited', section: 'client' },
-      { key: 'cin', label: 'CIN', defaultValue: 'U62013TN2026PTC123456', section: 'client' },
-      { key: 'regOffice', label: 'Registered Office', defaultValue: 'No. 12, Anna Salai, Chennai – 600018', section: 'client' },
-      { key: 'certNo', label: 'Certificate No.', defaultValue: '001', section: 'specific' },
-      { key: 'folioNo', label: 'Folio No.', defaultValue: '01', section: 'specific' },
-      { key: 'holderName', label: 'Shareholder Name', defaultValue: 'Shri Vikram Aditya', section: 'specific' },
-      { key: 'numShares', label: 'Number of Equity Shares & Face Value', defaultValue: '5,000 Equity Shares of ₹ 10/- each (₹ 10/- paid-up)', section: 'specific' },
-      { key: 'distinctiveNos', label: 'Distinctive Numbers', defaultValue: '00001 to 05000 (both inclusive)', section: 'specific' },
-      { key: 'docDate', label: 'Date of Issue', defaultValue: '30th December, 2026', section: 'firm' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'cin', label: 'CIN', placeholder: 'Enter 21-char CIN', defaultValue: '', section: 'client' },
+      { key: 'regOffice', label: 'Registered Office', placeholder: 'Enter Registered Office Address', defaultValue: '', section: 'client' },
+      { key: 'certNo', label: 'Certificate No.', placeholder: '001', defaultValue: '', section: 'specific' },
+      { key: 'folioNo', label: 'Folio No.', placeholder: '01', defaultValue: '', section: 'specific' },
+      { key: 'holderName', label: 'Shareholder Name', placeholder: 'Enter Shareholder Name (e.g., Mr. XYZ)', defaultValue: '', section: 'specific' },
+      { key: 'numShares', label: 'Number of Equity Shares & Face Value', placeholder: 'e.g., ____ Equity Shares of Rs. 10/- each', defaultValue: '', section: 'specific' },
+      { key: 'distinctiveNos', label: 'Distinctive Numbers', placeholder: 'e.g., 00001 to _____ (both inclusive)', defaultValue: '', section: 'specific' },
+      { key: 'docDate', label: 'Date of Issue', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: 'Form SH-1 is the statutory Share Certificate issued to subscribers/shareholders within 2 months of incorporation (Sec. 56(4)) upon receipt of subscription money.',
@@ -915,8 +926,8 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
       title: 'FORM SH-1 — SHARE CERTIFICATE',
       subtitle: `[Pursuant to Section 46(3) of the Companies Act, 2013 & Rule 5(2)]`,
       paragraphs: [
-        { type: 'heading', text: v.companyName.toUpperCase() },
-        { type: 'paragraph', text: `CIN: ${v.cin}  |  Registered Office: ${v.regOffice}` },
+        { type: 'heading', text: b(v.companyName).toUpperCase() },
+        { type: 'paragraph', text: `CIN: ${b(v.cin, '_____________________')}  |  Registered Office: ${b(v.regOffice)}` },
         {
           type: 'paragraph',
           text: 'THIS IS TO CERTIFY that the person(s) named in this Certificate is/are the Registered Holder(s) of the within-mentioned share(s) bearing the distinctive number(s) herein specified in the above-named Company, subject to the Memorandum and Articles of Association of the Company.',
@@ -924,11 +935,11 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         {
           type: 'table',
           headers: ['Certificate No.', 'Reg. Folio No.', 'Name of Holder(s)', 'No. of Shares & Paid-up', 'Distinctive Nos.'],
-          rows: [[v.certNo, v.folioNo, v.holderName, v.numShares, v.distinctiveNos]],
+          rows: [[b(v.certNo, '____'), b(v.folioNo, '____'), b(v.holderName, '—'), b(v.numShares, '—'), b(v.distinctiveNos, '—')]],
         },
         {
           type: 'paragraph',
-          text: `Given under the hands of the Authorised Signatories of the Company on ${v.docDate}.`,
+          text: `Given under the hands of the Authorised Signatories of the Company on ${b(v.docDate, '____/____/________')}.`,
         },
       ],
       signatureBlock: {
@@ -936,7 +947,7 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         leftLines: ['___________________________'],
         rightTitle: 'Director 2 / Company Secretary:',
         rightLines: ['___________________________'],
-        date: v.docDate,
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
@@ -944,11 +955,11 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
   // ==================== AUDIT ENGAGEMENT KIT (4) ====================
   'communication-to-previous-auditor': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Client Company Name', defaultValue: 'Lakshmi Textiles Private Limited', section: 'client' },
+      { key: 'companyName', label: 'Client Company Name', placeholder: 'Enter Client Company Name (e.g., XYZ Pvt. Ltd.)', defaultValue: '', section: 'client' },
       { key: 'financialYear', label: 'Financial Year', defaultValue: '2026-27', section: 'specific' },
-      { key: 'prevFirmName', label: 'Previous Auditor Firm Name', defaultValue: 'M/s. Rao & Co., Chartered Accountants', section: 'specific' },
-      { key: 'prevFirmAddress', label: 'Previous Auditor Address', defaultValue: 'No. 24, Cathedral Road, Chennai – 600086', section: 'specific' },
-      { key: 'appointmentDate', label: 'Date of Proposed Appointment / AGM', defaultValue: '30th September, 2026', section: 'specific' },
+      { key: 'prevFirmName', label: 'Previous Auditor Firm Name', placeholder: 'M/s. XYZ & Co., Chartered Accountants', defaultValue: '', section: 'specific' },
+      { key: 'prevFirmAddress', label: 'Previous Auditor Address', placeholder: 'Enter Previous Auditor Office Address', defaultValue: '', section: 'specific' },
+      { key: 'appointmentDate', label: 'Date of Proposed Appointment / AGM', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
       ...commonFirmFields(firm),
     ],
     guide: {
@@ -962,19 +973,19 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'COMMUNICATION TO PREVIOUS AUDITOR (CLAUSE 8)',
       letterhead: {
-        firmName: v.firmName,
-        subtitle: `Chartered Accountants (FRN: ${v.frn})`,
-        address: v.firmAddress,
-        email: v.firmEmail,
+        firmName: b(v.firmName, 'CA FIRM LETTERHEAD'),
+        subtitle: `Chartered Accountants (FRN: ${b(v.frn, '____________')})`,
+        address: b(v.firmAddress, 'Office Address: __________________________________________________'),
+        email: b(v.firmEmail, 'Email: ______________________'),
       },
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', v.prevFirmName, v.prevFirmAddress],
-      subject: `Proposed appointment as Statutory Auditors of ${v.companyName} for FY ${v.financialYear} — Communication under Clause (8)`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', b(v.prevFirmName), b(v.prevFirmAddress)],
+      subject: `Proposed appointment as Statutory Auditors of ${b(v.companyName)} for FY ${b(v.financialYear)} — Communication under Clause (8)`,
       paragraphs: [
         { type: 'paragraph', text: 'Dear Sir/Madam,' },
         {
           type: 'paragraph',
-          text: `We wish to inform you that we have been approached by ${v.companyName} (vide communication dated ${v.appointmentDate}) for appointment as Statutory Auditors of the Company for the Financial Year ${v.financialYear} in place of your esteemed firm.`,
+          text: `We wish to inform you that we have been approached by ${b(v.companyName)} (vide communication dated ${b(v.appointmentDate, '____/____/________')}) for appointment as Statutory Auditors of the Company for the Financial Year ${b(v.financialYear)} in place of your esteemed firm.`,
         },
         {
           type: 'paragraph',
@@ -986,21 +997,21 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         },
       ],
       signatureBlock: {
-        rightTitle: `Yours faithfully, For ${v.firmName}`,
-        rightLines: [v.memberName, `${v.designation} | Membership No.: ${v.membershipNo}`, `FRN: ${v.frn}`],
-        place: v.place,
-        date: v.docDate,
+        rightTitle: `Yours faithfully, For ${b(v.firmName)}`,
+        rightLines: [b(v.memberName), `${b(v.designation, 'Partner / Proprietor')} | Membership No.: ${b(v.membershipNo, '____________')}`, `FRN: ${b(v.frn, '____________')}`],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'previous-auditor-noc': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Client Company Name', defaultValue: 'Lakshmi Textiles Private Limited', section: 'client' },
+      { key: 'companyName', label: 'Client Company Name', placeholder: 'Enter Client Company Name (e.g., XYZ Pvt. Ltd.)', defaultValue: '', section: 'client' },
       { key: 'financialYear', label: 'Financial Year', defaultValue: '2026-27', section: 'specific' },
-      { key: 'incomingFirmName', label: 'Incoming Auditor Firm Name', defaultValue: 'M/s. Sharma & Associates, Chartered Accountants', section: 'specific' },
-      { key: 'incomingFirmAddress', label: 'Incoming Auditor Address', defaultValue: 'No. 19, Nungambakkam High Road, Chennai – 600034', section: 'specific' },
-      { key: 'letterRefDate', label: 'Incoming Auditor Letter Date', defaultValue: '18th December, 2026', section: 'specific' },
+      { key: 'incomingFirmName', label: 'Incoming Auditor Firm Name', placeholder: 'M/s. ABC & Associates, Chartered Accountants', defaultValue: '', section: 'specific' },
+      { key: 'incomingFirmAddress', label: 'Incoming Auditor Address', placeholder: 'Enter Incoming Auditor Address', defaultValue: '', section: 'specific' },
+      { key: 'letterRefDate', label: 'Incoming Auditor Letter Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
       { key: 'feesStatus', label: 'Undisputed Audit Fees Status', defaultValue: 'No undisputed audit fees are outstanding / All undisputed fees have been settled', section: 'specific' },
       ...commonFirmFields(firm),
     ],
@@ -1015,45 +1026,45 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'NO-OBJECTION REPLY OF THE PREVIOUS AUDITOR',
       letterhead: {
-        firmName: v.firmName,
-        subtitle: `Chartered Accountants (FRN: ${v.frn})`,
-        address: v.firmAddress,
-        email: v.firmEmail,
+        firmName: b(v.firmName, 'CA FIRM LETTERHEAD'),
+        subtitle: `Chartered Accountants (FRN: ${b(v.frn, '____________')})`,
+        address: b(v.firmAddress, 'Office Address: __________________________________________________'),
+        email: b(v.firmEmail, 'Email: ______________________'),
       },
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', v.incomingFirmName, v.incomingFirmAddress],
-      subject: `Reply to communication under Clause (8) — ${v.companyName} (FY ${v.financialYear})`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', b(v.incomingFirmName), b(v.incomingFirmAddress)],
+      subject: `Reply to communication under Clause (8) — ${b(v.companyName)} (FY ${b(v.financialYear)})`,
       paragraphs: [
         { type: 'paragraph', text: 'Dear Sir/Madam,' },
         {
           type: 'paragraph',
-          text: `We acknowledge receipt of your letter dated ${v.letterRefDate} regarding your proposed appointment as Statutory Auditors of ${v.companyName} for Financial Year ${v.financialYear}.`,
+          text: `We acknowledge receipt of your letter dated ${b(v.letterRefDate, '____/____/________')} regarding your proposed appointment as Statutory Auditors of ${b(v.companyName)} for Financial Year ${b(v.financialYear)}.`,
         },
         {
           type: 'paragraph',
-          text: `We hereby confirm that we have no professional objection to your accepting the said audit assignment. Status of fees: ${v.feesStatus}.`,
+          text: `We hereby confirm that we have no professional objection to your accepting the said audit assignment. Status of fees: ${b(v.feesStatus)}.`,
         },
         { type: 'paragraph', text: 'We wish you all the best in your professional engagement.' },
       ],
       signatureBlock: {
-        rightTitle: `Yours faithfully, For ${v.firmName}`,
-        rightLines: [v.memberName, `${v.designation} | Membership No.: ${v.membershipNo}`, `FRN: ${v.frn}`],
-        place: v.place,
-        date: v.docDate,
+        rightTitle: `Yours faithfully, For ${b(v.firmName)}`,
+        rightLines: [b(v.memberName), `${b(v.designation, 'Partner / Proprietor')} | Membership No.: ${b(v.membershipNo, '____________')}`, `FRN: ${b(v.frn, '____________')}`],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'audit-engagement-letter': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Lakshmi Textiles Private Limited', section: 'client' },
-      { key: 'companyAddress', label: 'Registered Office Address', defaultValue: 'No. 12, Anna Salai, Teynampet, Chennai – 600018, Tamil Nadu', section: 'client' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'companyAddress', label: 'Registered Office Address', placeholder: 'Enter Registered Office Address', defaultValue: '', section: 'client' },
       { key: 'financialYear', label: 'Financial Year', defaultValue: '2026-27', section: 'specific' },
       { key: 'fyStart', label: 'FY Start Date', defaultValue: '1st April, 2026', section: 'specific' },
       { key: 'fyEnd', label: 'FY End Date', defaultValue: '31st March, 2027', section: 'specific' },
-      { key: 'appointmentDate', label: 'Appointment Letter / AGM Date', defaultValue: '30th September, 2026', section: 'specific' },
+      { key: 'appointmentDate', label: 'Appointment Letter / AGM Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
       { key: 'ifcApplicable', label: 'Internal Financial Controls (Sec. 143(3)(i))', type: 'select', options: ['Applicable', 'Exempt (Small / OPC / Eligible Private Company)'], defaultValue: 'Applicable', section: 'specific' },
-      { key: 'auditFee', label: 'Statutory Audit Fee', defaultValue: '₹ 1,50,000/- plus applicable GST and out-of-pocket expenses', section: 'specific' },
+      { key: 'auditFee', label: 'Statutory Audit Fee', placeholder: 'e.g., Rs. ________/- plus applicable GST and out-of-pocket expenses', defaultValue: '', section: 'specific' },
       ...commonFirmFields(firm),
     ],
     guide: {
@@ -1067,28 +1078,28 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     render: (v) => ({
       title: 'AUDIT ENGAGEMENT LETTER (SA 210)',
       letterhead: {
-        firmName: v.firmName,
-        subtitle: `Chartered Accountants (FRN: ${v.frn})`,
-        address: v.firmAddress,
-        email: v.firmEmail,
+        firmName: b(v.firmName, 'CA FIRM LETTERHEAD'),
+        subtitle: `Chartered Accountants (FRN: ${b(v.frn, '____________')})`,
+        address: b(v.firmAddress, 'Office Address: __________________________________________________'),
+        email: b(v.firmEmail, 'Email: ______________________'),
       },
-      dateLine: `Date: ${v.docDate}`,
-      addresseeLines: ['To,', 'The Board of Directors', v.companyName, v.companyAddress],
-      subject: `Terms of engagement – audit of the financial statements for the financial year ${v.financialYear}`,
+      dateLine: `Date: ${b(v.docDate, '____/____/________')}`,
+      addresseeLines: ['To,', 'The Board of Directors', b(v.companyName), b(v.companyAddress)],
+      subject: `Terms of engagement – audit of the financial statements for the financial year ${b(v.financialYear)}`,
       paragraphs: [
         { type: 'paragraph', text: 'Dear Sirs,' },
         {
           type: 'paragraph',
-          text: `We refer to your communication dated ${v.appointmentDate} informing us about our appointment as the statutory auditors of the Company. You have requested that we audit the financial statements of ${v.companyName}, as defined in section 2(40) of the Companies Act, 2013 ("the 2013 Act"), for the financial year beginning ${v.fyStart} and ending ${v.fyEnd}. We are pleased to confirm our acceptance and our understanding of this audit engagement by means of this letter.`,
+          text: `We refer to your communication dated ${b(v.appointmentDate, '____/____/________')} informing us about our appointment as the statutory auditors of the Company. You have requested that we audit the financial statements of ${b(v.companyName)}, as defined in section 2(40) of the Companies Act, 2013 ("the 2013 Act"), for the financial year beginning ${b(v.fyStart)} and ending ${b(v.fyEnd)}. We are pleased to confirm our acceptance and our understanding of this audit engagement by means of this letter.`,
         },
         { type: 'heading', text: 'Objective and Scope of the Audit' },
         {
           type: 'paragraph',
-          text: `Our audit will be conducted with the objective of expressing an opinion on whether the financial statements give a true and fair view in conformity with the accounting principles generally accepted in India, as at ${v.fyEnd}, and of the profit or loss and cash flows for the year ended on that date, in accordance with Standards on Auditing (SAs) issued by ICAI under section 143(10) of the 2013 Act.`,
+          text: `Our audit will be conducted with the objective of expressing an opinion on whether the financial statements give a true and fair view in conformity with the accounting principles generally accepted in India, as at ${b(v.fyEnd)}, and of the profit or loss and cash flows for the year ended on that date, in accordance with Standards on Auditing (SAs) issued by ICAI under section 143(10) of the 2013 Act.`,
         },
         {
           type: 'paragraph',
-          text: `Reporting under Section 143(3)(i) on Internal Financial Controls with reference to Financial Statements: ${v.ifcApplicable}.`,
+          text: `Reporting under Section 143(3)(i) on Internal Financial Controls with reference to Financial Statements: ${b(v.ifcApplicable)}.`,
         },
         { type: 'heading', text: 'Responsibilities of Management' },
         {
@@ -1102,27 +1113,27 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         { type: 'heading', text: 'Fees and Billing' },
         {
           type: 'paragraph',
-          text: `Our professional fee for the statutory audit for FY ${v.financialYear} shall be ${v.auditFee}. Kindly sign and return the duplicate copy of this letter as confirmation of your agreement.`,
+          text: `Our professional fee for the statutory audit for FY ${b(v.financialYear)} shall be ${b(v.auditFee)}. Kindly sign and return the duplicate copy of this letter as confirmation of your agreement.`,
         },
       ],
       signatureBlock: {
         leftTitle: 'Acknowledged & Agreed on behalf of the Board:',
-        leftLines: [`For ${v.companyName}`, 'Director (Name & DIN): ______________________', 'Date: ______________________'],
-        rightTitle: `For ${v.firmName}, Chartered Accountants`,
-        rightLines: [v.memberName, `${v.designation} | Membership No.: ${v.membershipNo}`, `FRN: ${v.frn}`],
-        place: v.place,
-        date: v.docDate,
+        leftLines: [`For ${b(v.companyName)}`, 'Director (Name & DIN): ______________________', 'Date: ______________________'],
+        rightTitle: `For ${b(v.firmName)}, Chartered Accountants`,
+        rightLines: [b(v.memberName), `${b(v.designation, 'Partner / Proprietor')} | Membership No.: ${b(v.membershipNo, '____________')}`, `FRN: ${b(v.frn, '____________')}`],
+        place: b(v.place, '____________'),
+        date: b(v.docDate, '____/____/________'),
       },
     }),
   },
 
   'management-representation-letter': {
     fields: (firm) => [
-      { key: 'companyName', label: 'Company Name', defaultValue: 'Lakshmi Textiles Private Limited', section: 'client' },
-      { key: 'companyAddress', label: 'Registered Office Address', defaultValue: 'No. 12, Anna Salai, Teynampet, Chennai – 600018', section: 'client' },
+      { key: 'companyName', label: 'Company Name', placeholder: 'Enter Company Name (e.g., XYZ Private Limited)', defaultValue: '', section: 'client' },
+      { key: 'companyAddress', label: 'Registered Office Address', placeholder: 'Enter Registered Office Address', defaultValue: '', section: 'client' },
       { key: 'fyEnd', label: 'Balance Sheet Date', defaultValue: '31st March, 2027', section: 'specific' },
-      { key: 'signatoryDirector', label: 'Signing Director & CFO', defaultValue: 'Shri Ramesh Babu (Managing Director)', section: 'specific' },
-      { key: 'auditReportDate', label: 'Date of Audit Report / MRL', defaultValue: '2nd September, 2027', section: 'specific' },
+      { key: 'signatoryDirector', label: 'Signing Director & CFO', placeholder: 'e.g., Mr. XYZ (Managing Director)', defaultValue: '', section: 'specific' },
+      { key: 'auditReportDate', label: 'Date of Audit Report / MRL', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'specific' },
       ...commonFirmFields(firm),
     ],
     guide: {
@@ -1135,15 +1146,15 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
     },
     render: (v) => ({
       title: 'MANAGEMENT REPRESENTATION LETTER (SA 580)',
-      subtitle: `[To be printed on the Letterhead of ${v.companyName}]`,
-      dateLine: `Date: ${v.auditReportDate}`,
-      addresseeLines: ['To,', v.firmName, 'Chartered Accountants', v.firmAddress],
-      subject: `Written Representations for the Statutory Audit for the year ended ${v.fyEnd}`,
+      subtitle: `[To be printed on the Letterhead of ${b(v.companyName)}]`,
+      dateLine: `Date: ${b(v.auditReportDate, '____/____/________')}`,
+      addresseeLines: ['To,', b(v.firmName), 'Chartered Accountants', b(v.firmAddress)],
+      subject: `Written Representations for the Statutory Audit for the year ended ${b(v.fyEnd)}`,
       paragraphs: [
         { type: 'paragraph', text: 'Dear Sirs,' },
         {
           type: 'paragraph',
-          text: `This representation letter is provided in connection with your audit of the financial statements of ${v.companyName} for the year ended ${v.fyEnd} for the purpose of expressing an opinion as to whether the financial statements give a true and fair view in accordance with the Companies Act, 2013 and applicable Accounting Standards.`,
+          text: `This representation letter is provided in connection with your audit of the financial statements of ${b(v.companyName)} for the year ended ${b(v.fyEnd)} for the purpose of expressing an opinion as to whether the financial statements give a true and fair view in accordance with the Companies Act, 2013 and applicable Accounting Standards.`,
         },
         {
           type: 'bullet',
@@ -1158,10 +1169,10 @@ export const KIT_TEMPLATES: Record<string, KitTemplateSpec> = {
         },
       ],
       signatureBlock: {
-        rightTitle: `For and on behalf of ${v.companyName}`,
-        rightLines: [v.signatoryDirector],
-        place: v.place,
-        date: v.auditReportDate,
+        rightTitle: `For and on behalf of ${b(v.companyName)}`,
+        rightLines: [b(v.signatoryDirector)],
+        place: b(v.place, '____________'),
+        date: b(v.auditReportDate, '____/____/________'),
       },
     }),
   },

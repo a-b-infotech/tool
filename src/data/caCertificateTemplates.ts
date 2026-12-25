@@ -107,11 +107,11 @@ export function getCaCertificateConfig(tool: ToolItem): {
 
   return {
     fields: (firm) => [
-      { key: 'entityName', label: 'Client / Entity / Individual Name', defaultValue: 'M/s. Lakshmi Textiles Private Limited', section: 'client' },
-      { key: 'panOrCin', label: 'PAN / CIN / Registration No.', defaultValue: 'AABCL1234F / U17111TN2018PTC123456', section: 'client' },
-      { key: 'entityAddress', label: 'Client Address', defaultValue: 'No. 12, Anna Salai, Teynampet, Chennai – 600018', section: 'client' },
+      { key: 'entityName', label: 'Client / Entity / Individual Name', placeholder: 'Enter Client / Entity Name (e.g., M/s. XYZ / Mr. XYZ)', defaultValue: '', section: 'client' },
+      { key: 'panOrCin', label: 'PAN / CIN / Registration No.', placeholder: 'Enter PAN / CIN / Reg. No.', defaultValue: '', section: 'client' },
+      { key: 'entityAddress', label: 'Client Address', placeholder: 'Enter Client / Entity Address', defaultValue: '', section: 'client' },
       { key: 'addressee', label: 'Addressed To', defaultValue: profile.addressee, section: 'specific' },
-      { key: 'periodOrDate', label: 'Relevant Period / Valuation Date', defaultValue: 'Financial Year 2025-26 / As at 31st March, 2026', section: 'specific' },
+      { key: 'periodOrDate', label: 'Relevant Period / Valuation Date', placeholder: 'e.g., FY 2025-26 / As at 31st March, 2026', defaultValue: 'Financial Year 2025-26 / As at 31st March, 2026', section: 'specific' },
       {
         key: 'scheduleRows',
         label: 'Certificate Schedule (Format: Item | Basis/Period | Amount per line)',
@@ -129,16 +129,16 @@ export function getCaCertificateConfig(tool: ToolItem): {
         defaultValue: 'Yes – Append Client Representation Reference',
         section: 'specific',
       },
-      { key: 'udin', label: 'UDIN (18-digit ICAI UDIN)', defaultValue: '26214589ABCDEF1234', section: 'firm' },
-      { key: 'firmName', label: 'CA Firm Name', defaultValue: firm.firmName, section: 'firm' },
-      { key: 'frn', label: 'Firm Registration No. (FRN)', defaultValue: firm.frn, section: 'firm' },
-      { key: 'memberName', label: 'Signing CA Name', defaultValue: firm.memberName, section: 'firm' },
-      { key: 'membershipNo', label: 'Membership No.', defaultValue: firm.membershipNo, section: 'firm' },
-      { key: 'designation', label: 'Designation', defaultValue: firm.designation, section: 'firm' },
-      { key: 'firmAddress', label: 'Firm Address', defaultValue: firm.address, section: 'firm' },
-      { key: 'firmEmail', label: 'Firm Email', defaultValue: firm.email, section: 'firm' },
-      { key: 'place', label: 'Place', defaultValue: firm.city, section: 'firm' },
-      { key: 'docDate', label: 'Certificate Date', defaultValue: '23rd December, 2026', section: 'firm' },
+      { key: 'udin', label: 'UDIN (18-digit ICAI UDIN)', placeholder: 'Enter 18-digit ICAI UDIN', defaultValue: '', section: 'firm' },
+      { key: 'firmName', label: 'CA Firm Name', placeholder: 'Enter CA Firm Name', defaultValue: firm.firmName, section: 'firm' },
+      { key: 'frn', label: 'Firm Registration No. (FRN)', placeholder: 'Enter FRN', defaultValue: firm.frn, section: 'firm' },
+      { key: 'memberName', label: 'Signing CA Name', placeholder: 'Enter Signing CA Name', defaultValue: firm.memberName, section: 'firm' },
+      { key: 'membershipNo', label: 'Membership No.', placeholder: 'Enter ICAI Membership No.', defaultValue: firm.membershipNo, section: 'firm' },
+      { key: 'designation', label: 'Designation', placeholder: 'Partner / Proprietor', defaultValue: firm.designation, section: 'firm' },
+      { key: 'firmAddress', label: 'Firm Address', placeholder: 'Enter Firm Address', defaultValue: firm.address, section: 'firm' },
+      { key: 'firmEmail', label: 'Firm Email', placeholder: 'Enter Firm Email', defaultValue: firm.email, section: 'firm' },
+      { key: 'place', label: 'Place', placeholder: 'Enter Place / City', defaultValue: firm.city, section: 'firm' },
+      { key: 'docDate', label: 'Certificate Date', placeholder: 'DD/MM/YYYY', defaultValue: '', section: 'firm' },
     ],
     guide: {
       why: `Drafted in alignment with the ICAI Guidance Note on Reports or Certificates for Special Purposes (Revised 2016) for "${tool.name}", clearly demarcating Management Responsibility, Practitioner Responsibility, and Restriction on Use.`,
@@ -159,6 +159,16 @@ export function getCaCertificateConfig(tool: ToolItem): {
       ],
     },
     render: (v) => {
+      const b = (val: string | undefined, line = '________________________') => String(val || '').trim() || line;
+      const entityName = b(v.entityName);
+      const panOrCin = b(v.panOrCin);
+      const entityAddress = b(v.entityAddress);
+      const firmName = b(v.firmName, 'CA FIRM LETTERHEAD');
+      const frn = b(v.frn, '____________');
+      const memberName = b(v.memberName);
+      const membershipNo = b(v.membershipNo, '____________');
+      const docDate = b(v.docDate, '____/____/________');
+
       const parsedRows = (v.scheduleRows || '')
         .split('\n')
         .map((r) => r.trim())
@@ -172,7 +182,7 @@ export function getCaCertificateConfig(tool: ToolItem): {
       const paragraphs: GeneratedDocument['paragraphs'] = [
         {
           type: 'paragraph',
-          text: `We have been requested by ${v.entityName} (PAN/CIN: ${v.panOrCin}), having its address at ${v.entityAddress}, to issue a certificate in respect of "${tool.name}" for ${v.periodOrDate}.`,
+          text: `We have been requested by ${entityName} (PAN/CIN: ${panOrCin}), having its address at ${entityAddress}, to issue a certificate in respect of "${tool.name}" for ${v.periodOrDate}.`,
         },
         { type: 'heading', text: '1. Management’s Responsibility' },
         {
@@ -193,12 +203,12 @@ export function getCaCertificateConfig(tool: ToolItem): {
         { type: 'heading', text: '4. Certificate & Conclusion' },
         {
           type: 'paragraph',
-          text: `Based on our examination of the books of account, records, and explanations provided to us by ${v.entityName}, we certify that the particulars stated in the schedule above are true, correct, and in accordance with the audited/verified records produced before us for ${v.periodOrDate}.`,
+          text: `Based on our examination of the books of account, records, and explanations provided to us by ${entityName}, we certify that the particulars stated in the schedule above are true, correct, and in accordance with the audited/verified records produced before us for ${v.periodOrDate}.`,
         },
         { type: 'heading', text: '5. Restriction on Use' },
         {
           type: 'paragraph',
-          text: `This certificate is issued at the specific request of ${v.entityName} solely for submission to ${v.addressee} in connection with ${tool.name} and should not be used for any other purpose or distributed to any other party without our prior written consent.`,
+          text: `This certificate is issued at the specific request of ${entityName} solely for submission to ${v.addressee} in connection with ${tool.name} and should not be used for any other purpose or distributed to any other party without our prior written consent.`,
         },
       ];
 
@@ -213,25 +223,25 @@ export function getCaCertificateConfig(tool: ToolItem): {
         title: `INDEPENDENT PRACTITIONER’S CERTIFICATE — ${tool.name.toUpperCase()}`,
         subtitle: 'Issued pursuant to the ICAI Guidance Note on Reports or Certificates for Special Purposes',
         letterhead: {
-          firmName: v.firmName,
-          subtitle: `Chartered Accountants (FRN: ${v.frn})`,
-          address: v.firmAddress,
-          email: v.firmEmail,
+          firmName,
+          subtitle: `Chartered Accountants (FRN: ${frn})`,
+          address: b(v.firmAddress, 'Office Address: __________________________________________________'),
+          email: b(v.firmEmail, 'Email: ______________________'),
         },
-        dateLine: `Date: ${v.docDate}`,
+        dateLine: `Date: ${docDate}`,
         addresseeLines: ['To,', v.addressee],
-        subject: `Certificate for ${tool.name} — ${v.entityName} (${v.periodOrDate})`,
+        subject: `Certificate for ${tool.name} — ${entityName} (${v.periodOrDate})`,
         paragraphs,
         signatureBlock: {
-          rightTitle: `For ${v.firmName}, Chartered Accountants`,
+          rightTitle: `For ${firmName}, Chartered Accountants`,
           rightLines: [
-            v.memberName,
-            `${v.designation}  |  Membership No.: ${v.membershipNo}`,
-            `FRN: ${v.frn}`,
+            memberName,
+            `${b(v.designation, 'Partner / Proprietor')}  |  Membership No.: ${membershipNo}`,
+            `FRN: ${frn}`,
           ],
-          place: v.place,
-          date: v.docDate,
-          udin: v.udin,
+          place: b(v.place, '____________'),
+          date: docDate,
+          udin: b(v.udin, '__________________'),
         },
       };
     },
