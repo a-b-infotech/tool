@@ -4,10 +4,13 @@ export const BRAND = {
   domain: 'a-b-infotech.in',
   websiteUrl: 'https://a-b-infotech.in',
   signPortalUrl: 'https://sign.a-b-infotech.in/Token',
-  // Set via VITE_GSHEET_WEBAPP_URL or deployed Google Apps Script /exec URL for sheet "abinfotooldata"
-  gsheetWebAppUrl:
-    (import.meta.env.VITE_GSHEET_WEBAPP_URL as string | undefined)?.trim() ||
-    'https://script.google.com/macros/s/AKfycbwwJCdjBKC5s6w6DQHdyUMnibz1rMysWIxZScmCPZSUMPykHLo21jsqbtI1YDQEpie3/exec',
+  // Set via VITE_SUPABASE_API_URL / VITE_SUPABASE_PUBLISHABLE_KEY or deployed Supabase Edge Function for project abinfotech-tools
+  supabaseApiUrl:
+    (import.meta.env.VITE_SUPABASE_API_URL as string | undefined)?.trim() ||
+    'https://iqbozwjwmquzzeytdxvu.supabase.co/functions/v1/api',
+  supabasePublishableKey:
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ||
+    'sb_publishable_2RCim0pgmcvxr-xxSn4YGw_s8EYpC5G',
   phones: ['+91 70167 97720', '+91 94281 87869'],
   emails: ['abinfodsc@gmail.com', 'shethabhi11@gmail.com'],
   address:

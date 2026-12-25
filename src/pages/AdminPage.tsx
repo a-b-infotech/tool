@@ -132,7 +132,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         onSessionExpired();
         return;
       }
-      setError(e.message || 'Failed to load data from Google Sheet.');
+      setError(e.message || 'Failed to load data from database.');
     } finally {
       setLoading(false);
     }
@@ -151,12 +151,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         onSessionExpired();
         return;
       }
-      const msg = e.message || 'Failed to load DSC Letters from Google Sheet.';
-      setDscError(
-        msg === 'Unsupported action.'
-          ? 'Please deploy a New version of google-apps-script/Code.gs in Google Apps Script to enable the DSC_Letters sheet tab.'
-          : msg
-      );
+      const msg = e.message || 'Failed to load DSC Letters from database.';
+      setDscError(msg);
     } finally {
       setDscLoading(false);
     }
@@ -321,7 +317,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
 
   const handleDelete = async (row: UserAccount) => {
     if (row.email.toLowerCase() === 'abinfodsc@gmail.com') return;
-    if (!window.confirm(`Delete user "${row.fullName}" (${row.email}) from Google Sheet?`)) {
+    if (!window.confirm(`Delete user "${row.fullName}" (${row.email}) from PostgreSQL database?`)) {
       return;
     }
     setError(null);
@@ -376,7 +372,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
   };
 
   const handleDeleteDsc = async (row: DscLetterSubmissionRecord) => {
-    if (!window.confirm(`Delete DSC submission "${row.submissionId}" (${row.firmOrOrgName || row.applicantName || row.toolName}) from Google Sheet?`)) {
+    if (!window.confirm(`Delete DSC submission "${row.submissionId}" (${row.firmOrOrgName || row.applicantName || row.toolName}) from database?`)) {
       return;
     }
     setDscError(null);
@@ -448,7 +444,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'abinfotooldata-dsc-letters.csv';
+    a.download = 'abinfotech-dsc-letters.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -502,7 +498,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'abinfotooldata-users.csv';
+    a.download = 'abinfotech-users.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -538,12 +534,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-900">
             <Shield className="h-3.5 w-3.5" />
-            Admin Panel · Live Google Sheet Data
+            Admin Panel · Live Supabase PostgreSQL
           </span>
           <h1 className="mt-2 font-display text-2xl font-semibold text-slate-900 sm:text-3xl">
             {activeTab === 'users'
-              ? 'Users & Firm Records (abinfotooldata)'
-              : 'DSC Letter Submissions (DSC_Letters Sheet)'}
+              ? 'Users & Firm Records (app_users)'
+              : 'DSC Letter Submissions (dsc_letters)'}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -607,7 +603,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
         </div>
       </div>
 
-      {/* Sheet Tabs */}
+      {/* Table Tabs */}
       <div className="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
@@ -618,7 +614,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
               : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
           }`}
         >
-          Users Sheet ({rows.length})
+          Users ({rows.length})
         </button>
         <button
           type="button"
@@ -629,7 +625,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
               : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
           }`}
         >
-          DSC Letters Sheet ({dscRows.length})
+          DSC Letters ({dscRows.length})
         </button>
       </div>
 
@@ -685,7 +681,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   {dscLoading && dscRows.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                        Loading DSC Letters from Google Sheet...
+                        Loading DSC Letters from PostgreSQL database...
                       </td>
                     </tr>
                   ) : filteredDsc.length === 0 ? (
@@ -853,7 +849,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   <h2 className="font-display text-lg font-semibold text-slate-900">
                     {dscModalMode === 'insert'
                       ? 'Insert New DSC Letter Record'
-                      : 'Edit DSC Letter Record (DSC_Letters)'}
+                      : 'Edit DSC Letter Record (dsc_letters)'}
                   </h2>
                   <button
                     type="button"
@@ -1075,7 +1071,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                         className="rounded-lg bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
                       >
                         {dscSaving
-                          ? 'Saving to Sheet...'
+                          ? 'Saving to Database...'
                           : dscModalMode === 'insert'
                           ? 'Insert DSC Record'
                           : 'Save Changes'}
@@ -1141,7 +1137,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
               {loading && rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
-                    Loading live data from Google Sheet...
+                    Loading live data from PostgreSQL database...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
@@ -1229,7 +1225,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                {modalMode === 'insert' ? 'Insert New User into Sheet' : 'Edit User Record'}
+                {modalMode === 'insert' ? 'Insert New User into Database' : 'Edit User Record'}
               </h2>
               <button
                 type="button"
@@ -1446,7 +1442,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                   </div>
                   {modalMode === 'edit' && !form.oldPassword && (
                     <p className="mt-1 text-[11px] text-amber-700">
-                      No saved password returned from Sheet yet — deploy updated Code.gs (New version) or save a password here once.
+                      No saved password recorded for this row yet — enter a new password below and save to store it.
                     </p>
                   )}
                 </div>
@@ -1490,7 +1486,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, onSessionExpired }) 
                     disabled={saving}
                     className="rounded-lg bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
                   >
-                    {saving ? 'Saving to Sheet...' : modalMode === 'insert' ? 'Insert User' : 'Save Changes'}
+                    {saving ? 'Saving to Database...' : modalMode === 'insert' ? 'Insert User' : 'Save Changes'}
                   </button>
                 </div>
               </div>

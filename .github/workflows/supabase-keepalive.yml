@@ -1,0 +1,15 @@
+name: Keep Supabase Free DB Active
+
+on:
+  schedule:
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Edge Function and PostgreSQL
+        run: |
+          curl -fsS -H "apikey: sb_publishable_2RCim0pgmcvxr-xxSn4YGw_s8EYpC5G" \
+            "https://iqbozwjwmquzzeytdxvu.supabase.co/functions/v1/api"

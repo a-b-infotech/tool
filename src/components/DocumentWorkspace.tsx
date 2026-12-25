@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { resolveToolEngine } from '../data/documentEngine';
 import type { FirmProfile, KitDefinition, ToolItem } from '../types/tools';
-import { isCloudSheetConfigured, saveDscLetterToSheet } from '../utils/auth';
+import { isCloudBackendConfigured, saveDscLetterToBackend } from '../utils/auth';
 import { isDummyDscSubmission } from '../utils/dscValidation';
 import {
   documentToPlainText,
@@ -85,9 +85,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     });
   }, [isDscLetter, engine.fields, values]);
 
-  const syncDscToSheet = useCallback(
+  const syncDscToBackend = useCallback(
     async (triggerAction: string, currentValues: Record<string, string>) => {
-      if (!isDscLetter || !isCloudSheetConfigured()) return;
+      if (!isDscLetter || !isCloudBackendConfigured()) return;
       if (isDummyDscSubmission(currentValues, initialDefaultsRef.current, engine.fields)) {
         return;
       }
@@ -96,7 +96,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
         return;
       }
       try {
-        await saveDscLetterToSheet({
+        await saveDscLetterToBackend({
           submissionId: submissionIdRef.current,
           toolSlug: tool.slug,
           toolName: tool.name,
@@ -112,17 +112,17 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     [isDscLetter, engine.fields, tool.slug, tool.name, fieldLabelsMap]
   );
 
-  // Silent auto-save to DSC_Letters tab after user pauses typing (~6 seconds) to avoid burst throttling
+  // Silent auto-save to Supabase PostgreSQL after user pauses typing (~4 seconds)
   useEffect(() => {
-    if (!isDscLetter || !hasUserEditedDsc || !isCloudSheetConfigured()) return;
+    if (!isDscLetter || !hasUserEditedDsc || !isCloudBackendConfigured()) return;
     if (isDummyDscSubmission(values, initialDefaultsRef.current, engine.fields)) return;
     const digest = JSON.stringify({ triggerAction: 'Auto Save', currentValues: values });
     if (digest === lastSavedDigestRef.current) return;
     const timer = window.setTimeout(() => {
-      void syncDscToSheet('Auto Save', values);
-    }, 6000);
+      void syncDscToBackend('Auto Save', values);
+    }, 4000);
     return () => window.clearTimeout(timer);
-  }, [isDscLetter, hasUserEditedDsc, values, engine.fields, syncDscToSheet]);
+  }, [isDscLetter, hasUserEditedDsc, values, engine.fields, syncDscToBackend]);
 
   const handleReset = () => {
     const freshDefaults = buildDefaults();
@@ -171,18 +171,18 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     await navigator.clipboard.writeText(documentToPlainText(generatedDoc));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    if (isDscLetter) void syncDscToSheet('Copy Text', values);
+    if (isDscLetter) void syncDscToBackend('Copy Text', values);
   };
 
   const handlePrint = () => {
-    if (isDscLetter) void syncDscToSheet('Print', values);
+    if (isDscLetter) void syncDscToBackend('Print', values);
     window.print();
   };
 
   const handleDownloadWord = async () => {
     setExportingWord(true);
     try {
-      if (isDscLetter) void syncDscToSheet('Download Word', values);
+      if (isDscLetter) void syncDscToBackend('Download Word', values);
       await exportToDocx(generatedDoc, slugToFilename(tool.name, 'docx'));
     } finally {
       setExportingWord(false);
@@ -190,7 +190,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
   };
 
   const handleDownloadPdf = () => {
-    if (isDscLetter) void syncDscToSheet('Download PDF', values);
+    if (isDscLetter) void syncDscToBackend('Download PDF', values);
     exportToPdf(generatedDoc, slugToFilename(tool.name, 'pdf'));
   };
 

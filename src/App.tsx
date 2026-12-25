@@ -13,9 +13,9 @@ import {
   getStoredSessionToken,
   INACTIVITY_TIMEOUT_MS,
   logoutUser,
-  restoreSessionFromSheet,
+  restoreSessionFromBackend,
   setStoredLastActivity,
-  syncFirmProfileToSheet,
+  syncFirmProfileToBackend,
   userToFirmProfile,
   type ActiveSession,
 } from './utils/auth';
@@ -51,13 +51,13 @@ const AppShell: React.FC = () => {
   const lastStorageSyncRef = useRef<number>(0);
   const navigate = useNavigate();
 
-  // On page refresh, restore live user & firm data directly from Google Sheet via sessionToken
+  // On page refresh, restore live user & firm data directly from Supabase PostgreSQL via sessionToken
   useEffect(() => {
     if (!getStoredSessionToken()) {
       setRestoring(false);
       return;
     }
-    restoreSessionFromSheet()
+    restoreSessionFromBackend()
       .then((restored) => {
         if (restored) {
           lastActivityRef.current = Date.now();
@@ -138,7 +138,7 @@ const AppShell: React.FC = () => {
 
   const handleUpdateFirmProfile = (nextFirm: FirmProfile) => {
     setFirmProfile(nextFirm);
-    void syncFirmProfileToSheet(nextFirm)
+    void syncFirmProfileToBackend(nextFirm)
       .then((updatedUser) => {
         if (updatedUser) {
           const cur = getActiveSession();

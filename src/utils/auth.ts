@@ -85,12 +85,12 @@ function clearSessionTokenStorage() {
   }
 }
 
-export function getSheetEndpoint(): string {
-  return BRAND.gsheetWebAppUrl || '';
+export function getBackendEndpoint(): string {
+  return BRAND.supabaseApiUrl || '';
 }
 
-export function isCloudSheetConfigured(): boolean {
-  return Boolean(getSheetEndpoint());
+export function isCloudBackendConfigured(): boolean {
+  return Boolean(BRAND.supabaseApiUrl && BRAND.supabasePublishableKey);
 }
 
 export function isAdminUser(user: UserAccount | null): boolean {
@@ -212,34 +212,32 @@ function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function isRetryableSheetMessage(msg: string): boolean {
+function isRetryableBackendMessage(msg: string): boolean {
   const low = msg.toLowerCase();
   return (
     low.includes('failed to fetch') ||
     low.includes('networkerror') ||
     low.includes('load failed') ||
-    low.includes('obtain lock') ||
-    low.includes('lock timeout') ||
-    low.includes('service invoked too many times') ||
-    low.includes('exceeded maximum execution time') ||
     low.includes('server error (http 429)') ||
     low.includes('server error (http 500)') ||
     low.includes('server error (http 502)') ||
     low.includes('server error (http 503)') ||
     low.includes('server error (http 504)') ||
-    low.includes('unexpected response from google sheet endpoint')
+    low.includes('unexpected response from backend server')
   );
 }
 
-async function fetchSheetOnce<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
+async function fetchApiOnce<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeoutId = controller ? window.setTimeout(() => controller.abort(), 25000) : null;
   let res: Response;
   try {
     res = await fetch(endpoint, {
       method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: BRAND.supabasePublishableKey,
+      },
       body: JSON.stringify(payload),
       ...(controller ? { signal: controller.signal } : {}),
     });
@@ -247,72 +245,69 @@ async function fetchSheetOnce<T>(endpoint: string, payload: Record<string, unkno
     if (timeoutId !== null) window.clearTimeout(timeoutId);
   }
 
-  if (!res.ok) {
-    throw new Error(`Authentication server error (HTTP ${res.status}).`);
-  }
   const text = await res.text();
-  let json: { ok: boolean; error?: string; code?: string } & T;
+  let json: ({ ok?: boolean; error?: string; code?: string } & T) | null = null;
   try {
-    json = JSON.parse(text) as { ok: boolean; error?: string; code?: string } & T;
+    json = JSON.parse(text) as { ok?: boolean; error?: string; code?: string } & T;
   } catch {
-    throw new Error('Unexpected response from Google Sheet endpoint.');
+    json = null;
+  }
+
+  if (!res.ok) {
+    throw new Error(json?.error || `Authentication server error (HTTP ${res.status}).`);
+  }
+  if (!json) {
+    throw new Error('Unexpected response from backend server.');
   }
   if (!json.ok) {
-    const rawMsg = json.error || 'Authentication request failed.';
-    const isOldScriptMismatch =
-      (payload.action === 'login' && rawMsg === 'Email and password are required.' && Boolean(payload.encryptedPassword)) ||
-      (payload.action === 'signup' && rawMsg === 'Password is required.' && Boolean(payload.encryptedPassword));
-    const msg = isOldScriptMismatch
-      ? 'Google Apps Script needs New version deployment: copy google-apps-script/Code.gs into Extensions -> Apps Script and click Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.'
-      : rawMsg;
-    const err = new Error(msg) as Error & { code?: string };
+    const err = new Error(json.error || 'Authentication request failed.') as Error & { code?: string };
     err.code = json.code;
     throw err;
   }
   return json;
 }
 
-async function executeSheetWithRetry<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
+async function executeApiWithRetry<T>(endpoint: string, payload: Record<string, unknown>): Promise<T> {
   const maxAttempts = 3;
   let lastErr: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await fetchSheetOnce<T>(endpoint, payload);
+      return await fetchApiOnce<T>(endpoint, payload);
     } catch (err) {
       lastErr = err;
       const e = err as Error & { code?: string; name?: string };
       if (e.code === 'SESSION_EXPIRED') throw err;
       const msg = e?.message || '';
       const retryable =
-        err instanceof TypeError || e?.name === 'AbortError' || isRetryableSheetMessage(msg);
+        err instanceof TypeError || e?.name === 'AbortError' || isRetryableBackendMessage(msg);
       if (!retryable || attempt === maxAttempts) {
         if (e?.name === 'AbortError') {
-          throw new Error('Google Sheet request timed out. Please try again in a moment.');
+          throw new Error('Server request timed out. Please try again in a moment.');
         }
         throw err;
       }
-      const jitter = Math.floor(Math.random() * 350);
-      await sleepMs(attempt * 800 + jitter);
+      const jitter = Math.floor(Math.random() * 250);
+      await sleepMs(attempt * 500 + jitter);
     }
   }
   throw lastErr;
 }
 
-async function callSheetApi<T>(payload: Record<string, unknown>): Promise<T> {
-  const endpoint = getSheetEndpoint();
-  if (!endpoint) {
-    throw new Error('Google Sheet backend is not configured.');
+async function callBackendApi<T>(payload: Record<string, unknown>): Promise<T> {
+  const endpoint = getBackendEndpoint();
+  if (!endpoint || !BRAND.supabasePublishableKey) {
+    throw new Error('Supabase PostgreSQL backend is not configured.');
   }
   const action = String(payload.action || '');
   if (CLIENT_WRITE_ACTIONS.has(action)) {
     const queued = writeQueuePromise.then(
-      () => executeSheetWithRetry<T>(endpoint, payload),
-      () => executeSheetWithRetry<T>(endpoint, payload)
+      () => executeApiWithRetry<T>(endpoint, payload),
+      () => executeApiWithRetry<T>(endpoint, payload)
     );
     writeQueuePromise = queued.catch(() => undefined);
     return queued;
   }
-  return executeSheetWithRetry<T>(endpoint, payload);
+  return executeApiWithRetry<T>(endpoint, payload);
 }
 
 export function getActiveSession(): ActiveSession | null {
@@ -344,7 +339,7 @@ export async function registerUser(input: {
 
   const encryptedPassword = await encryptTransportPassword(input.password);
 
-  const resp = await callSheetApi<{
+  const resp = await callBackendApi<{
     user: UserAccount;
     sessionToken?: string;
   }>({
@@ -379,7 +374,7 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
 
   const encryptedPassword = await encryptTransportPassword(password);
 
-  const resp = await callSheetApi<{
+  const resp = await callBackendApi<{
     user: UserAccount;
     sessionToken?: string;
   }>({
@@ -398,7 +393,7 @@ export async function loginUser(emailRaw: string, password: string): Promise<Act
   return session;
 }
 
-export async function restoreSessionFromSheet(): Promise<ActiveSession | null> {
+export async function restoreSessionFromBackend(): Promise<ActiveSession | null> {
   const token = getStoredSessionToken();
   if (!token) return null;
   const lastAct = getStoredLastActivity();
@@ -407,7 +402,7 @@ export async function restoreSessionFromSheet(): Promise<ActiveSession | null> {
     return null;
   }
   try {
-    const resp = await callSheetApi<{ user: UserAccount }>({
+    const resp = await callBackendApi<{ user: UserAccount }>({
       action: 'getProfile',
       sessionToken: token,
     });
@@ -425,10 +420,10 @@ export async function restoreSessionFromSheet(): Promise<ActiveSession | null> {
   }
 }
 
-export async function syncFirmProfileToSheet(profile: FirmProfile): Promise<UserAccount | null> {
+export async function syncFirmProfileToBackend(profile: FirmProfile): Promise<UserAccount | null> {
   const cur = getActiveSession();
   if (!cur) return null;
-  const resp = await callSheetApi<{ user: UserAccount }>({
+  const resp = await callBackendApi<{ user: UserAccount }>({
     action: 'updateProfile',
     email: cur.user.email,
     sessionToken: cur.sessionToken,
@@ -452,9 +447,9 @@ export async function logoutUser(): Promise<void> {
   memorySession = null;
   clearSessionTokenStorage();
   clearLegacyLocalStorage();
-  if (token && isCloudSheetConfigured()) {
+  if (token && isCloudBackendConfigured()) {
     try {
-      await callSheetApi({ action: 'logout', sessionToken: token });
+      await callBackendApi({ action: 'logout', sessionToken: token });
     } catch {
       // ignore network failure on logout
     }
@@ -465,7 +460,7 @@ export async function logoutUser(): Promise<void> {
 export async function adminListUsers(): Promise<UserAccount[]> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  const resp = await callSheetApi<{ users: UserAccount[] }>({
+  const resp = await callBackendApi<{ users: UserAccount[] }>({
     action: 'adminListUsers',
     sessionToken: cur.sessionToken,
   });
@@ -495,7 +490,7 @@ export async function adminInsertUser(input: {
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
   const { password, ...rest } = input;
   const encryptedPassword = await encryptTransportPassword(password);
-  const resp = await callSheetApi<{ user: UserAccount }>({
+  const resp = await callBackendApi<{ user: UserAccount }>({
     action: 'adminInsertUser',
     sessionToken: cur.sessionToken,
     ...rest,
@@ -531,7 +526,7 @@ export async function adminUpdateUser(input: {
   const encryptedNewPassword = newPassword
     ? await encryptTransportPassword(newPassword)
     : undefined;
-  const resp = await callSheetApi<{ user: UserAccount }>({
+  const resp = await callBackendApi<{ user: UserAccount }>({
     action: 'adminUpdateUser',
     sessionToken: cur.sessionToken,
     ...rest,
@@ -546,14 +541,14 @@ export async function adminUpdateUser(input: {
 export async function adminDeleteUser(id: string): Promise<void> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  await callSheetApi({
+  await callBackendApi({
     action: 'adminDeleteUser',
     sessionToken: cur.sessionToken,
     id,
   });
 }
 
-// ==================== DSC LETTERS GOOGLE SHEET API ====================
+// ==================== DSC LETTERS POSTGRESQL API ====================
 export interface DscLetterSubmissionRecord {
   submissionId: string;
   submittedAt: string;
@@ -577,19 +572,19 @@ export interface DscLetterSubmissionRecord {
   allFieldsJson: string;
 }
 
-export async function saveDscLetterToSheet(input: {
+export async function saveDscLetterToBackend(input: {
   submissionId: string;
   toolSlug: string;
   toolName: string;
   triggerAction: string;
   values: Record<string, string>;
   fieldLabels: Record<string, string>;
-}): Promise<{ submissionId: string; submittedAt: string; sheetName?: string }> {
+}): Promise<{ submissionId: string; submittedAt: string; table?: string }> {
   const curUser = getCurrentUser();
-  const resp = await callSheetApi<{
+  const resp = await callBackendApi<{
     submissionId: string;
     submittedAt: string;
-    sheetName?: string;
+    table?: string;
   }>({
     action: 'saveDscLetter',
     submissionId: input.submissionId,
@@ -607,7 +602,7 @@ export async function saveDscLetterToSheet(input: {
 export async function adminListDscLetters(): Promise<DscLetterSubmissionRecord[]> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  const resp = await callSheetApi<{ records: DscLetterSubmissionRecord[] }>({
+  const resp = await callBackendApi<{ records: DscLetterSubmissionRecord[] }>({
     action: 'adminListDscLetters',
     sessionToken: cur.sessionToken,
   });
@@ -617,7 +612,7 @@ export async function adminListDscLetters(): Promise<DscLetterSubmissionRecord[]
 export async function adminDeleteDscLetter(submissionId: string): Promise<void> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  await callSheetApi({
+  await callBackendApi({
     action: 'adminDeleteDscLetter',
     sessionToken: cur.sessionToken,
     submissionId,
@@ -629,7 +624,7 @@ export async function adminInsertDscLetter(
 ): Promise<DscLetterSubmissionRecord> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  const resp = await callSheetApi<{ record: DscLetterSubmissionRecord }>({
+  const resp = await callBackendApi<{ record: DscLetterSubmissionRecord }>({
     action: 'adminInsertDscLetter',
     sessionToken: cur.sessionToken,
     ...input,
@@ -642,7 +637,7 @@ export async function adminUpdateDscLetter(
 ): Promise<DscLetterSubmissionRecord> {
   const cur = getActiveSession();
   if (!cur || !isAdminUser(cur.user)) throw new Error('Admin access required.');
-  const resp = await callSheetApi<{ record: DscLetterSubmissionRecord }>({
+  const resp = await callBackendApi<{ record: DscLetterSubmissionRecord }>({
     action: 'adminUpdateDscLetter',
     sessionToken: cur.sessionToken,
     ...input,

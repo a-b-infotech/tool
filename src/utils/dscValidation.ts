@@ -276,7 +276,7 @@ export function isDummyIdOrCodeValue(raw: string): boolean {
 }
 
 /**
- * Returns true when a DSC Letter form submission should NOT be saved to Google Sheet
+ * Returns true when a DSC Letter form submission should NOT be saved to the database
  * (e.g. blank/unchanged form, single-char junk, or dummy/gibberish entries like admin, test, aaaa, dfdsfdsfsda).
  */
 export function isDummyDscSubmission(
