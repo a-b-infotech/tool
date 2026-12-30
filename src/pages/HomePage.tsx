@@ -57,8 +57,8 @@ export const HomePage: React.FC = () => {
             <p className="mt-4 text-lg leading-relaxed text-slate-600">
               Automated partnership deeds, company incorporation kits, audit engagement letters, 50
               board resolutions, 100 ICAI-aligned CA certificates, 23 DSC authorization letters,
-              and 17 client-side PDF tools. Fill a simple form, preview live as you type, and
-              download PDF or editable Word.
+              nProcure request formats, and 17 client-side PDF tools. Fill a simple form, preview
+              live as you type, and download PDF or editable Word.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
@@ -73,6 +73,12 @@ export const HomePage: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100"
               >
                 DSC Letter (23)
+              </Link>
+              <Link
+                to="/free-tools/nprocure-kit"
+                className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-5 py-3 text-sm font-semibold text-sky-900 transition hover:bg-sky-100"
+              >
+                Nprocure (3)
               </Link>
               <Link
                 to="/free-tools/pdf-toolkit"

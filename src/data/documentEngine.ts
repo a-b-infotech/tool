@@ -3,6 +3,7 @@ import { KIT_TEMPLATES } from './kitTemplates';
 import { getBoardResolutionConfig } from './boardResolutionTemplates';
 import { getCaCertificateConfig } from './caCertificateTemplates';
 import { DSC_AUTHORIZE_TEMPLATES } from './dscAuthorizeTemplates';
+import { NPROCURE_TEMPLATES } from './nprocureTemplates';
 
 export interface ResolvedToolEngine {
   fields: FieldDef[];
@@ -31,6 +32,17 @@ export function resolveToolEngine(tool: ToolItem, firm: FirmProfile): ResolvedTo
 
   if (tool.kitId === 'dsc-authorize-kit') {
     const cfg = DSC_AUTHORIZE_TEMPLATES[tool.id];
+    if (cfg) {
+      return {
+        fields: cfg.fields(firm),
+        guide: cfg.guide,
+        render: cfg.render,
+      };
+    }
+  }
+
+  if (tool.kitId === 'nprocure-kit') {
+    const cfg = NPROCURE_TEMPLATES[tool.id];
     if (cfg) {
       return {
         fields: cfg.fields(firm),

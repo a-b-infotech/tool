@@ -48,7 +48,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     return map;
   };
 
-  const isDscLetter = kit.id === 'dsc-authorize-kit';
+  const isDscLetter = kit.id === 'dsc-authorize-kit' || kit.id === 'nprocure-kit';
   const [values, setValues] = useState<Record<string, string>>(buildDefaults);
   const [submissionId, setSubmissionId] = useState<string>(newDscSubmissionId);
   const [copied, setCopied] = useState(false);

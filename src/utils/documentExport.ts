@@ -11,7 +11,20 @@ import {
   WidthType,
 } from 'docx';
 import { jsPDF } from 'jspdf';
-import type { GeneratedDocument } from '../types/tools';
+import type { GeneratedDocument, TableCellValue } from '../types/tools';
+
+function cellText(cell: TableCellValue): string {
+  return typeof cell === 'string' ? cell : cell.text;
+}
+
+function normalizeCell(cell: TableCellValue): {
+  text: string;
+  colSpan?: number;
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right';
+} {
+  return typeof cell === 'string' ? { text: cell } : cell;
+}
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -34,6 +47,9 @@ export function slugToFilename(name: string, ext: 'docx' | 'pdf'): string {
 
 export function documentToPlainText(doc: GeneratedDocument): string {
   const lines: string[] = [];
+  if (doc.brandBar) {
+    lines.push(`${doc.brandBar.leftLabel}   |   ${doc.brandBar.rightLabel}`);
+  }
   if (doc.letterhead) {
     lines.push(doc.letterhead.firmName);
     if (doc.letterhead.subtitle) lines.push(doc.letterhead.subtitle);
@@ -65,6 +81,9 @@ export function documentToPlainText(doc: GeneratedDocument): string {
     } else if (block.type === 'resolved') {
       lines.push(`${block.prefix} ${block.text}`);
       lines.push('');
+    } else if (block.type === 'banner') {
+      lines.push(block.text);
+      lines.push('');
     } else if (block.type === 'quote') {
       lines.push(`"${block.text}"`);
       lines.push('');
@@ -74,10 +93,14 @@ export function documentToPlainText(doc: GeneratedDocument): string {
       }
       lines.push('');
     } else if (block.type === 'table') {
-      lines.push(block.headers.join(' | '));
+      if (block.bannerTitle) lines.push(block.bannerTitle.toUpperCase());
+      if (block.subBanner) lines.push(block.subBanner);
+      if (!block.hideColHeaders) {
+        lines.push(block.headers.join(' | '));
+      }
       lines.push('-'.repeat(60));
       for (const row of block.rows) {
-        lines.push(row.join(' | '));
+        lines.push(row.map((c) => cellText(c).replace(/\n+/g, ', ')).join(' | '));
       }
       lines.push('');
     }
@@ -105,6 +128,25 @@ export async function exportToDocx(doc: GeneratedDocument, filename: string): Pr
   const bodySize = sp ? 18 : 21;
   const tableSize = sp ? 16 : 19;
 
+  if (doc.brandBar) {
+    children.push(
+      new Paragraph({
+        spacing: { after: sp ? 60 : 120 },
+        border: {
+          bottom: { color: 'cbd5e1', space: 4, style: BorderStyle.SINGLE, size: 6 },
+        },
+        children: [
+          new TextRun({
+            text: `${doc.brandBar.leftLabel}          |          ${doc.brandBar.rightLabel}`,
+            bold: true,
+            size: sp ? 19 : 22,
+            color: '0369a1',
+            font: 'Georgia',
+          }),
+        ],
+      })
+    );
+  }
   if (doc.letterhead) {
     children.push(
       new Paragraph({
@@ -256,6 +298,21 @@ export async function exportToDocx(doc: GeneratedDocument, filename: string): Pr
           ],
         })
       );
+    } else if (block.type === 'banner') {
+      children.push(
+        new Paragraph({
+          shading: { fill: block.tone === 'info' ? 'eef2ff' : 'fef08a' },
+          spacing: { before: sp ? 40 : 80, after: sp ? 60 : 120, line: sp ? 220 : 264 },
+          children: [
+            new TextRun({
+              text: block.text,
+              bold: true,
+              size: sp ? 18 : 20,
+              font: 'Georgia',
+            }),
+          ],
+        })
+      );
     } else if (block.type === 'quote') {
       children.push(
         new Paragraph({
@@ -275,51 +332,155 @@ export async function exportToDocx(doc: GeneratedDocument, filename: string): Pr
         );
       }
     } else if (block.type === 'table') {
-      const rows: TableRow[] = [
-        new TableRow({
-          tableHeader: true,
-          children: block.headers.map(
-            (h) =>
+      const colCount = Math.max(1, block.headers.length);
+      const weights =
+        block.colWeights && block.colWeights.length === colCount
+          ? block.colWeights
+          : Array<number>(colCount).fill(1);
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      const tableRows: TableRow[] = [];
+
+      if (block.bannerTitle) {
+        tableRows.push(
+          new TableRow({
+            tableHeader: true,
+            children: [
               new TableCell({
-                shading: { fill: 'eef2ff' },
+                columnSpan: colCount,
+                shading: { fill: 'e2e8f0' },
                 children: [
                   new Paragraph({
+                    alignment: AlignmentType.CENTER,
                     spacing: { before: sp ? 30 : 60, after: sp ? 30 : 60 },
-                    children: [new TextRun({ text: h, bold: true, size: tableSize, font: 'Georgia' })],
-                  }),
-                ],
-              })
-          ),
-        }),
-        ...block.rows.map(
-          (row) =>
-            new TableRow({
-              children: row.map(
-                (cell) =>
-                  new TableCell({
                     children: [
-                      new Paragraph({
-                        spacing: { before: sp ? 25 : 50, after: sp ? 25 : 50 },
-                        children: [new TextRun({ text: cell, size: tableSize, font: 'Georgia' })],
+                      new TextRun({
+                        text: block.bannerTitle,
+                        bold: true,
+                        size: tableSize,
+                        color: '1e1b4b',
+                        font: 'Georgia',
                       }),
                     ],
-                  })
-              ),
-            })
-        ),
-      ];
+                  }),
+                ],
+              }),
+            ],
+          })
+        );
+      }
+
+      if (block.subBanner) {
+        tableRows.push(
+          new TableRow({
+            children: [
+              new TableCell({
+                columnSpan: colCount,
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 20, after: 20 },
+                    children: [
+                      new TextRun({
+                        text: block.subBanner,
+                        bold: true,
+                        italics: true,
+                        size: Math.max(14, tableSize - 1),
+                        color: 'dc2626',
+                        font: 'Georgia',
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          })
+        );
+      }
+
+      if (!block.hideColHeaders) {
+        tableRows.push(
+          new TableRow({
+            tableHeader: true,
+            children: block.headers.map(
+              (h, hi) =>
+                new TableCell({
+                  width: { size: (weights[hi] / totalWeight) * 100, type: WidthType.PERCENTAGE },
+                  shading: { fill: 'eef2ff' },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: sp ? 30 : 60, after: sp ? 30 : 60 },
+                      children: [new TextRun({ text: h, bold: true, size: tableSize, font: 'Georgia' })],
+                    }),
+                  ],
+                })
+            ),
+          })
+        );
+      }
+
+      for (const row of block.rows) {
+        let colCursor = 0;
+        tableRows.push(
+          new TableRow({
+            children: row.map((rawCell, ci) => {
+              const cell = normalizeCell(rawCell);
+              const span = Math.max(1, cell.colSpan || 1);
+              let spanW = 0;
+              for (let s = 0; s < span; s++) {
+                spanW += weights[colCursor + s] ?? 1;
+              }
+              colCursor += span;
+              const isBold = cell.bold ?? Boolean(block.boldFirstCol && ci === 0);
+              const textLines = String(cell.text || '').split('\n');
+              return new TableCell({
+                columnSpan: span > 1 ? span : undefined,
+                width: { size: (spanW / totalWeight) * 100, type: WidthType.PERCENTAGE },
+                shading: isBold ? { fill: 'f8fafc' } : undefined,
+                children: textLines.map(
+                  (ln, li) =>
+                    new Paragraph({
+                      alignment:
+                        cell.align === 'center'
+                          ? AlignmentType.CENTER
+                          : cell.align === 'right'
+                          ? AlignmentType.RIGHT
+                          : AlignmentType.LEFT,
+                      spacing: {
+                        before: li === 0 ? (sp ? 25 : 50) : 10,
+                        after: li === textLines.length - 1 ? (sp ? 25 : 50) : 10,
+                      },
+                      children: [new TextRun({ text: ln, bold: isBold, size: tableSize, font: 'Georgia' })],
+                    })
+                ),
+              });
+            }),
+          })
+        );
+      }
+
       children.push(
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
-          rows,
+          rows: tableRows,
         })
       );
       children.push(new Paragraph({ spacing: { after: sp ? 60 : 120 }, children: [] }));
     }
   }
 
+  const hasSignatureBlock =
+    Boolean(doc.signatureBlock.leftLines?.length) ||
+    Boolean(doc.signatureBlock.rightLines?.length) ||
+    Boolean(doc.signatureBlock.leftTitle) ||
+    Boolean(doc.signatureBlock.rightTitle) ||
+    Boolean(doc.signatureBlock.place) ||
+    Boolean(doc.signatureBlock.date) ||
+    Boolean(doc.signatureBlock.udin);
+
   // Signature block
-  if (doc.signatureBlock.leftLines?.length) {
+  if (!hasSignatureBlock) {
+    // No signature section for email / info sheets
+  } else if (doc.signatureBlock.leftLines?.length || doc.signatureBlock.leftTitle) {
     const noBorder = { style: BorderStyle.NONE, size: 0, color: 'ffffff' };
     const cellBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
     const makeSigParas = (title: string | undefined, lines: string[], alignRight: boolean) => {
@@ -353,7 +514,7 @@ export async function exportToDocx(doc: GeneratedDocument, filename: string): Pr
             children: [
               new TableCell({
                 borders: cellBorders,
-                children: makeSigParas(doc.signatureBlock.leftTitle, doc.signatureBlock.leftLines, false),
+                children: makeSigParas(doc.signatureBlock.leftTitle, doc.signatureBlock.leftLines || [], false),
               }),
               new TableCell({
                 borders: cellBorders,
@@ -465,6 +626,20 @@ export function exportToPdf(doc: GeneratedDocument, filename: string): void {
     y += sp ? Math.min(extraAfter, 4) : extraAfter;
   };
 
+  if (doc.brandBar) {
+    pdf.setFont('times', 'bold');
+    pdf.setFontSize(sp ? 10 : 11);
+    pdf.setTextColor(3, 105, 161);
+    pdf.text(doc.brandBar.leftLabel, margin, y);
+    pdf.setTextColor(71, 85, 105);
+    pdf.text(doc.brandBar.rightLabel, pageWidth - margin, y, { align: 'right' });
+    y += 6;
+    pdf.setDrawColor(203, 213, 225);
+    pdf.setLineWidth(0.6);
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += sp ? 12 : 16;
+    pdf.setTextColor(15, 23, 42);
+  }
   if (doc.letterhead) {
     pdf.setTextColor(30, 27, 75);
     writeWrapped(doc.letterhead.firmName, sp ? 12 : 14, 'bold', 'center', 2);
@@ -511,6 +686,26 @@ export function exportToPdf(doc: GeneratedDocument, filename: string): void {
       writeWrapped(block.text, sp ? 9.5 : 10.5, 'normal', 'left', sp ? 4 : 8);
     } else if (block.type === 'resolved') {
       writeWrapped(`${block.prefix} ${block.text}`, sp ? 9.5 : 10.5, 'normal', 'left', sp ? 4 : 8);
+    } else if (block.type === 'banner') {
+      pdf.setFont('times', 'bold');
+      pdf.setFontSize(sp ? 9 : 10);
+      const bLines = pdf.splitTextToSize(block.text, maxWidth - 12) as string[];
+      const bLead = sp ? 11.5 : 13;
+      const bH = bLines.length * bLead + 10;
+      ensureSpace(bH);
+      if (block.tone === 'info') {
+        pdf.setFillColor(238, 242, 255);
+      } else {
+        pdf.setFillColor(254, 240, 138);
+      }
+      pdf.rect(margin, y - 9, maxWidth, bH, 'F');
+      pdf.setDrawColor(148, 163, 184);
+      pdf.rect(margin, y - 9, maxWidth, bH);
+      pdf.setTextColor(15, 23, 42);
+      bLines.forEach((ln, li) => {
+        pdf.text(ln, margin + 6, y + li * bLead + 2);
+      });
+      y += bH + 4;
     } else if (block.type === 'quote') {
       writeWrapped(`"${block.text}"`, sp ? 8.8 : 10, 'italic', 'left', sp ? 4 : 8);
     } else if (block.type === 'bullet') {
@@ -520,40 +715,141 @@ export function exportToPdf(doc: GeneratedDocument, filename: string): void {
       y += sp ? 2 : 5;
     } else if (block.type === 'table') {
       const colCount = Math.max(1, block.headers.length);
-      const colW = maxWidth / colCount;
-      const tFont = sp ? 8.5 : 9.5;
-      const tLead = sp ? 10.5 : 13;
-      const drawRow = (cells: string[], isHeader: boolean) => {
-        pdf.setFont('times', isHeader ? 'bold' : 'normal');
+      const weights =
+        block.colWeights && block.colWeights.length === colCount
+          ? block.colWeights
+          : Array<number>(colCount).fill(1);
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      const colWidths = weights.map((w) => (w / totalWeight) * maxWidth);
+      const colXs: number[] = [];
+      let accX = margin;
+      for (const w of colWidths) {
+        colXs.push(accX);
+        accX += w;
+      }
+
+      const tFont = sp ? 8 : 9.2;
+      const tLead = sp ? 10 : 12.5;
+
+      const drawFullWidthRow = (
+        text: string,
+        fillRgb: [number, number, number] | null,
+        textRgb: [number, number, number],
+        style: 'bold' | 'bolditalic'
+      ) => {
+        pdf.setFont('times', style === 'bolditalic' ? 'bolditalic' : 'bold');
         pdf.setFontSize(tFont);
-        const wrapped = cells.map((c) => pdf.splitTextToSize(c || '-', colW - 8) as string[]);
-        const maxLines = Math.max(...wrapped.map((w) => w.length));
-        const rowH = maxLines * tLead + (sp ? 6 : 10);
+        const wLines = pdf.splitTextToSize(text, maxWidth - 10) as string[];
+        const rowH = wLines.length * tLead + (sp ? 6 : 8);
         ensureSpace(rowH);
-        if (isHeader) {
-          pdf.setFillColor(238, 242, 255);
-          pdf.rect(margin, y - (sp ? 8 : 10), maxWidth, rowH, 'F');
+        const yTop = y - (sp ? 8 : 10);
+        if (fillRgb) {
+          pdf.setFillColor(fillRgb[0], fillRgb[1], fillRgb[2]);
+          pdf.rect(margin, yTop, maxWidth, rowH, 'F');
         }
-        pdf.setDrawColor(203, 213, 225);
-        pdf.rect(margin, y - (sp ? 8 : 10), maxWidth, rowH);
-        wrapped.forEach((lines, ci) => {
-          lines.forEach((ln, li) => {
-            pdf.text(ln, margin + ci * colW + 4, y + li * tLead + 1);
-          });
+        pdf.setDrawColor(148, 163, 184);
+        pdf.rect(margin, yTop, maxWidth, rowH);
+        pdf.setTextColor(textRgb[0], textRgb[1], textRgb[2]);
+        wLines.forEach((ln, li) => {
+          pdf.text(ln, pageWidth / 2, y + li * tLead, { align: 'center' });
         });
+        pdf.setTextColor(15, 23, 42);
         y += rowH;
       };
+
+      const drawCellRow = (
+        cells: Array<{ text: string; colSpan?: number; bold?: boolean; align?: 'left' | 'center' | 'right' }>,
+        isHeaderRow: boolean
+      ) => {
+        const computed = cells.map((cell, ci) => {
+          const span = Math.max(1, cell.colSpan || 1);
+          let colIdx = 0;
+          for (let k = 0; k < ci; k++) {
+            colIdx += Math.max(1, cells[k].colSpan || 1);
+          }
+          let cellW = 0;
+          for (let s = 0; s < span; s++) {
+            cellW += colWidths[colIdx + s] ?? colWidths[colWidths.length - 1];
+          }
+          const cellX = colXs[colIdx] ?? margin;
+          const isBold = isHeaderRow || (cell.bold ?? (block.boldFirstCol && ci === 0));
+          pdf.setFont('times', isBold ? 'bold' : 'normal');
+          pdf.setFontSize(tFont);
+          const rawParts = String(cell.text || '-').split('\n');
+          const linesOut: string[] = [];
+          for (const part of rawParts) {
+            const wrapped = pdf.splitTextToSize(part || ' ', Math.max(20, cellW - 8)) as string[];
+            linesOut.push(...wrapped);
+          }
+          return { cell, cellX, cellW, isBold, linesOut };
+        });
+
+        const maxLines = Math.max(1, ...computed.map((c) => c.linesOut.length));
+        const rowH = maxLines * tLead + (sp ? 6 : 9);
+        ensureSpace(rowH);
+        const yTop = y - (sp ? 8 : 10);
+
+        for (const c of computed) {
+          if (isHeaderRow) {
+            pdf.setFillColor(238, 242, 255);
+            pdf.rect(c.cellX, yTop, c.cellW, rowH, 'F');
+          } else if (c.isBold) {
+            pdf.setFillColor(248, 250, 252);
+            pdf.rect(c.cellX, yTop, c.cellW, rowH, 'F');
+          }
+          pdf.setDrawColor(148, 163, 184);
+          pdf.rect(c.cellX, yTop, c.cellW, rowH);
+          pdf.setFont('times', c.isBold ? 'bold' : 'normal');
+          pdf.setFontSize(tFont);
+          c.linesOut.forEach((ln, li) => {
+            if (c.cell.align === 'center') {
+              pdf.text(ln, c.cellX + c.cellW / 2, y + li * tLead, { align: 'center' });
+            } else {
+              pdf.text(ln, c.cellX + 4, y + li * tLead);
+            }
+          });
+        }
+        y += rowH;
+      };
+
       y += sp ? 4 : 8;
-      drawRow(block.headers, true);
-      for (const r of block.rows) drawRow(r, false);
-      y += sp ? 6 : 12;
+      if (block.bannerTitle) {
+        drawFullWidthRow(block.bannerTitle, [226, 232, 240], [30, 27, 75], 'bold');
+      }
+      if (block.subBanner) {
+        drawFullWidthRow(block.subBanner, null, [220, 38, 38], 'bolditalic');
+      }
+      if (!block.hideColHeaders) {
+        drawCellRow(
+          block.headers.map((h) => ({ text: h, bold: true })),
+          true
+        );
+      }
+      for (const r of block.rows) {
+        drawCellRow(r.map(normalizeCell), false);
+      }
+      y += sp ? 5 : 10;
     }
+  }
+
+  const hasSignatureBlock =
+    Boolean(doc.signatureBlock.leftLines?.length) ||
+    Boolean(doc.signatureBlock.rightLines?.length) ||
+    Boolean(doc.signatureBlock.leftTitle) ||
+    Boolean(doc.signatureBlock.rightTitle) ||
+    Boolean(doc.signatureBlock.place) ||
+    Boolean(doc.signatureBlock.date) ||
+    Boolean(doc.signatureBlock.udin);
+
+  if (!hasSignatureBlock) {
+    pdf.save(filename);
+    return;
   }
 
   ensureSpace(sp ? 75 : 90);
   y += sp ? 10 : 14;
 
-  if (doc.signatureBlock.leftLines?.length) {
+  if (doc.signatureBlock.leftLines?.length || doc.signatureBlock.leftTitle) {
     const colW = maxWidth / 2 - 8;
     const leftX = margin;
     const rightX = margin + maxWidth / 2 + 8;
@@ -585,7 +881,7 @@ export function exportToPdf(doc: GeneratedDocument, filename: string): void {
       });
       return sy;
     };
-    const ly = drawSide(leftX, doc.signatureBlock.leftTitle, doc.signatureBlock.leftLines);
+    const ly = drawSide(leftX, doc.signatureBlock.leftTitle, doc.signatureBlock.leftLines || []);
     const ry = drawSide(rightX, doc.signatureBlock.rightTitle, doc.signatureBlock.rightLines);
     y = Math.max(ly, ry) + 4;
   } else {

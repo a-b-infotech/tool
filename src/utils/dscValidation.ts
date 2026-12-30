@@ -144,11 +144,22 @@ const CODE_OR_ID_KEYS = new Set([
   'meetingDate',
   'revocationDateTime',
   'websiteRef',
+  'userLoginId',
+  'tanNumber',
+  'officePinCode',
+  'dscSignSr',
+  'dscEncrSr',
+  'oldDscDate',
+  'newDscDate',
+  'user1Rights',
+  'user1NextApprover',
+  'user2Rights',
+  'user2NextApprover',
 ]);
 
-const PHONE_KEYS = new Set(['firmPhone', 'applicantMobile', 'officeTel', 'partner2Phone']);
-const EMAIL_KEYS = new Set(['firmEmail', 'applicantEmail', 'partner2Email']);
-const DATE_ONLY_KEYS = new Set(['docDate', 'meetingDate', 'revocationDateTime']);
+const PHONE_KEYS = new Set(['firmPhone', 'applicantMobile', 'officeTel', 'partner2Phone', 'officePhone', 'altMobile']);
+const EMAIL_KEYS = new Set(['firmEmail', 'applicantEmail', 'partner2Email', 'deptEmail', 'officeEmail', 'user2Email']);
+const DATE_ONLY_KEYS = new Set(['docDate', 'meetingDate', 'revocationDateTime', 'oldDscDate', 'newDscDate']);
 const ALLOWED_CONSONANT_ABBREVS = new Set(['bldg', 'mgmt', 'ctrl', 'sqft', 'sqmt']);
 
 function isAsciiGibberishWord(rawWord: string): boolean {

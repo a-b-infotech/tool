@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { ALL_TOOLS } from '../data/catalog';
 import { BRAND } from '../data/brand';
 
 export const AboutPage: React.FC = () => (
@@ -26,10 +27,11 @@ export const AboutPage: React.FC = () => (
         registrations (Udyam/MSME, IEC, FSSAI, GST), and web/software utilities.
       </p>
       <p>
-        This free tools suite brings together 195 automated statutory &amp; DSC authorization document
-        formats (Partnership Deeds, Company Incorporation Kits, Audit Engagement Letters, 50 Board
-        Resolutions, 100 CA Certificates, and 23 DSC Authorize Letter formats) alongside 17
-        privacy-first PDF utilities in one fast browser workspace.
+        This free tools suite brings together {ALL_TOOLS.length} tools: automated statutory,
+        nProcure &amp; DSC authorization document formats (Partnership Deeds, Company Incorporation
+        Kits, Audit Engagement Letters, 50 Board Resolutions, 100 CA Certificates, 23 DSC
+        Authorize Letter formats, and 3 nProcure formats) alongside 17 privacy-first PDF utilities
+        in one fast browser workspace.
       </p>
 
       <div className="grid gap-4 pt-2 sm:grid-cols-2">

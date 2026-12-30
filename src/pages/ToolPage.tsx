@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, ChevronRight, Lock, LogIn, UserPlus } from 'lucide-react';
-import { findKitById, findToolByPath, toolRequiresLogin } from '../data/catalog';
+import { ALL_TOOLS, findKitById, findToolByPath, toolRequiresLogin } from '../data/catalog';
 import type { FirmProfile } from '../types/tools';
 import { KitDetailPage } from './KitDetailPage';
 import { DocumentWorkspace } from '../components/DocumentWorkspace';
@@ -134,7 +134,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ firmProfile, isLoggedIn }) =
         to="/free-tools"
         className="mt-5 inline-flex rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white"
       >
-        Browse all 212 free tools
+        Browse all {ALL_TOOLS.length} free tools
       </Link>
     </div>
   );

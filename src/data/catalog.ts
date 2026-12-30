@@ -1,5 +1,6 @@
 import type { KitDefinition, ToolItem } from '../types/tools';
 import { buildDscAuthorizeCatalogItems } from './dscAuthorizeTemplates';
+import { buildNprocureCatalogItems } from './nprocureTemplates';
 
 export const KITS: KitDefinition[] = [
   {
@@ -2302,6 +2303,16 @@ export const KITS: KitDefinition[] = [
     "statusLabel": "Live",
     "description": "Ready-to-print Organization Letterhead & DSC Authorization formats for (n)Code Solutions, Speed Sign, VSign (Verasys), XtraTrust, ProDigiSign, and A B Infotech — including Govt, Bank, Corporate, Document Signer, Identity Proof, Board Resolutions, Revocation Forms, and Entity Checklists.",
     "items": buildDscAuthorizeCatalogItems()
+  },
+  {
+    "id": "nprocure-kit",
+    "href": "/free-tools/nprocure-kit",
+    "name": "Nprocure",
+    "categoryLabel": "e-Procurement & (n)Code",
+    "badge": "3 formats",
+    "statusLabel": "Live",
+    "description": "Ready-to-use (n)Procure / (n)Code Solutions formats: Password/DSC Reset Email Request (with inetcpl.cpl guide), Work Flow of Department (Department, Office & User Creation Rights [1,2,3]), and Change DSC & Add GST Number User Information Sheet.",
+    "items": buildNprocureCatalogItems()
   },
   {
     "id": "pdf-toolkit",

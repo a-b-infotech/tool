@@ -5,6 +5,7 @@ export type KitId =
   | 'board-resolutions'
   | 'ca-certificates'
   | 'dsc-authorize-kit'
+  | 'nprocure-kit'
   | 'pdf-toolkit';
 
 export interface ToolItem {
@@ -66,10 +67,23 @@ export interface DocumentGuide {
   faqs: { q: string; a: string }[];
 }
 
+export interface TableCellSpec {
+  text: string;
+  colSpan?: number;
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right';
+}
+
+export type TableCellValue = string | TableCellSpec;
+
 export interface GeneratedDocument {
   title: string;
   subtitle?: string;
   singlePage?: boolean;
+  brandBar?: {
+    leftLabel: string;
+    rightLabel: string;
+  };
   letterhead?: {
     firmName: string;
     subtitle?: string;
@@ -85,8 +99,18 @@ export interface GeneratedDocument {
     | { type: 'heading'; text: string }
     | { type: 'paragraph'; text: string }
     | { type: 'resolved'; prefix: string; text: string }
+    | { type: 'banner'; text: string; tone?: 'warning' | 'info' }
     | { type: 'bullet'; items: string[] }
-    | { type: 'table'; headers: string[]; rows: string[][] }
+    | {
+        type: 'table';
+        bannerTitle?: string;
+        subBanner?: string;
+        hideColHeaders?: boolean;
+        boldFirstCol?: boolean;
+        colWeights?: number[];
+        headers: string[];
+        rows: TableCellValue[][];
+      }
     | { type: 'quote'; text: string }
   >;
   signatureBlock: {
